@@ -1,0 +1,68 @@
+"use client"
+
+import Link from "next/link"
+import { Menu, Moon, Sun } from "lucide-react"
+import { usePreferences } from "@/components/preferences-provider"
+import { AccessibilityMenu } from "@/components/layout/accessibility-menu"
+
+interface HeaderProps {
+  onOpenMobileNav: () => void
+}
+
+export function Header({ onOpenMobileNav }: HeaderProps) {
+  const { theme, toggleTheme } = usePreferences()
+  const isDark = theme === "dark"
+
+  return (
+    <header className="sticky top-0 z-40 h-16 border-b border-border bg-card/95 backdrop-blur supports-[backdrop-filter]:bg-card/80 hc:border-b-2">
+      <div className="flex h-full items-center gap-3 px-4 sm:px-6">
+        <button
+          type="button"
+          onClick={onOpenMobileNav}
+          aria-label="Abrir menu"
+          className="inline-flex size-11 items-center justify-center rounded-xl border border-border bg-card text-foreground transition-colors hover:bg-accent hover:text-accent-foreground lg:hidden hc:border-2"
+        >
+          <Menu className="size-5" aria-hidden="true" />
+        </button>
+
+        <Link
+          href="/"
+          aria-label="Página inicial — Sistema Integrado SMAS-Rio"
+          className="flex items-center gap-3 rounded-lg py-1"
+        >
+          <img
+            src="/logo-prefeitura.png"
+            alt="Prefeitura do Rio de Janeiro"
+            className="h-9 w-auto dark:hidden"
+          />
+          <img
+            src="/logo-prefeitura-escuro.png"
+            alt="Prefeitura do Rio de Janeiro"
+            className="hidden h-9 w-auto dark:block"
+          />
+          <span className="hidden h-6 w-px bg-border md:block" aria-hidden="true" />
+          <span className="hidden font-semibold text-foreground md:block">
+            Sistema Integrado SMAS-Rio
+          </span>
+        </Link>
+
+        <div className="ml-auto flex items-center gap-2">
+          <AccessibilityMenu />
+          <button
+            type="button"
+            onClick={toggleTheme}
+            aria-label={isDark ? "Ativar tema claro" : "Ativar tema escuro"}
+            aria-pressed={isDark}
+            className="inline-flex size-11 items-center justify-center rounded-xl border border-border bg-card text-foreground transition-colors hover:bg-accent hover:text-accent-foreground hc:border-2"
+          >
+            {isDark ? (
+              <Sun className="size-5" aria-hidden="true" />
+            ) : (
+              <Moon className="size-5" aria-hidden="true" />
+            )}
+          </button>
+        </div>
+      </div>
+    </header>
+  )
+}

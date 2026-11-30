@@ -2,215 +2,143 @@
 @tailwind components;
 @tailwind utilities;
 
-/* =========================
-   FONTES E RESET BÁSICO
-   ========================= */
-body {
-  font-family: Arial, Helvetica, sans-serif;
-}
-
-html, body {
-  height: 100%;
-  margin: 0;
-  padding: 0;
-  background: var(--color-background);
-  color: var(--color-foreground);
-}
-
-/* =========================
-   VARIÁVEIS DE COR (ROOT)
-   ========================= */
-:root {
-  --color-primary: #193257;
-  --color-secondary: #00c2f7;
-  --color-background: #f6f9fc;
-  --color-surface: #ffffff;
-  --color-surface-alt: #e9eff7;
-  --color-foreground: #193257;
-  --color-muted: #bfcbe2;
-  --color-border: #e5e7eb;
-  --color-hover: #e3f3fc;
-}
-
-/* =========================
-   VARIÁVEIS DE COR (DARK)
-   ========================= */
-.dark {
-  --color-primary: #ffffff;
-  --color-secondary: #00c2f7;
-  --color-background: #10244a;
-  --color-surface: #193257;
-  --color-surface-alt: #22396b;
-  --color-foreground: #ffffff;
-  --color-muted: #bfcbe2;
-  --color-border: #22396b;
-  --color-hover: #22396b;
-}
-
-/* =========================
-   VARIÁVEIS DE COR (SLATE PALETTE)
-   ========================= */
-.light {
-  --primary-blue: 13, 41, 83;
-  --light-blue: 0, 194, 247;
-  --gray: 229, 231, 235;
-  --accent-blue: 0, 194, 247;
-  --slate-900: 13, 41, 83;
-  --slate-800: 25, 50, 87;
-  --slate-700: 37, 78, 120;
-  --slate-600: 49, 97, 139;
-  --slate-500: 79, 127, 169;
-  --slate-400: 119, 157, 199;
-  --slate-300: 159, 187, 219;
-  --slate-200: 199, 217, 239;
-  --slate-100: 229, 237, 249;
-}
-
-.dark {
-  --primary-blue: 25, 50, 87;
-  --light-blue: 0, 194, 247;
-  --dark-blue: 10, 39, 86;
-  --darker-blue: 26, 59, 109;
-}
-
-
-
-/* =========================
-   ESTILOS DE COMPONENTES E TEMAS
-   ========================= */
-
-.light body {
-  background-color: #f8fafc;
-  color: #0d2953 !important;
-}
-
-.light * {
-  color: #0d2953 !important;
-}
-
-.light h1,
-.light h2,
-.light h3,
-.light h5 {
-  color: #0d2953 !important;
-}
-
-.light p,
-.light span,
-.light div {
-  color: #193257 !important;
-}
-
-.light button {
-  color: #0d2953 !important;
-}
-
-.light main {
-  background-color: #f0f4fa !important;
-}
-
-.light .min-h-screen {
-  background-color: #f0f4fa !important;
-}
-
-.light header {
-  background-color: #ffffff !important;
-  border-bottom: 1px solid #c1cee3;
-}
-
-.light header h1 {
-  color: #0d2953 !important;
-}
-
-.light header button {
-  color: #1f3b65 !important;
-}
-
-.light header svg {
-  color: #1f3b65 !important;
-}
-
-.light header button svg {
-  color: #193257 !important;
-}
-
-.light header button:hover svg {
-  color: #0d2953 !important;
-}
-
-.light aside {
-  background-color: #ffffff !important;
-  border-right: 1px solid #c1cee3;
-}
-
-.light aside button {
-  color: #1f3b65 !important;
-}
-
-.light aside h3 {
-  color: #46618b !important;
-}
-
-
-.light .text-sky-400 {
-  color: #0d2953 !important;
-}
-
-.light .accordion-content {
-  background-color: #e0e7f2 !important;
-}
-
-.light .absolute.inset-0.bg-white {
-  background-color: #ffffff !important;
-}
-
-.light .text-white {
-  color: #1f3b65 !important;
-}
-
-.light .opacity-50 {
-  color: #778cb1 !important;
-}
-
-.light .text-gray-300 {
-  color: #46618b !important;
-}
-
-.dark .rounded-full,
-.dark .rounded-md {
-  border-color: #1a3b6d !important;
-}
-
-/* =========================
-   RESPONSIVIDADE
-   ========================= */
-@media (max-width: 768px) {
-  .grid-cols-4,
-  .grid-cols-3,
-  .grid-cols-2 {
-    grid-template-columns: repeat(1, minmax(0, 1fr)) !important;
+@layer base {
+  :root {
+    --background: 245 247 250;
+    --foreground: 15 28 46;
+    --card: 255 255 255;
+    --card-foreground: 15 28 46;
+    --popover: 255 255 255;
+    --popover-foreground: 15 28 46;
+    --surface: 255 255 255;
+    --surface-alt: 238 242 247;
+    --primary: 19 51 95;
+    --primary-foreground: 255 255 255;
+    --secondary: 238 242 247;
+    --secondary-foreground: 19 51 95;
+    --muted: 238 242 247;
+    --muted-foreground: 71 85 105;
+    --accent: 230 246 253;
+    --accent-foreground: 0 107 153;
+    --brand: 0 194 247;
+    --border: 213 220 230;
+    --input: 100 116 139;
+    --ring: 0 107 153;
+    --destructive: 180 35 24;
+    --destructive-foreground: 255 255 255;
   }
-  .h-64 {
-    height: auto !important;
-    min-height: 200px;
+
+  .dark {
+    --background: 11 22 38;
+    --foreground: 241 245 249;
+    --card: 17 34 64;
+    --card-foreground: 241 245 249;
+    --popover: 17 34 64;
+    --popover-foreground: 241 245 249;
+    --surface: 17 34 64;
+    --surface-alt: 23 48 79;
+    --primary: 125 211 252;
+    --primary-foreground: 11 22 38;
+    --secondary: 23 48 79;
+    --secondary-foreground: 241 245 249;
+    --muted: 23 48 79;
+    --muted-foreground: 182 194 211;
+    --accent: 23 48 79;
+    --accent-foreground: 125 211 252;
+    --brand: 0 194 247;
+    --border: 42 66 104;
+    --input: 91 118 153;
+    --ring: 125 211 252;
+    --destructive: 249 112 102;
+    --destructive-foreground: 11 22 38;
   }
-  .p-8 {
-    padding: 1rem !important;
+
+  .hc {
+    --background: 255 255 255;
+    --foreground: 0 0 0;
+    --card: 255 255 255;
+    --card-foreground: 0 0 0;
+    --popover: 255 255 255;
+    --popover-foreground: 0 0 0;
+    --surface: 255 255 255;
+    --surface-alt: 255 255 255;
+    --primary: 0 43 102;
+    --primary-foreground: 255 255 255;
+    --secondary: 255 255 255;
+    --secondary-foreground: 0 0 0;
+    --muted: 242 242 242;
+    --muted-foreground: 26 26 26;
+    --accent: 255 255 255;
+    --accent-foreground: 0 43 102;
+    --brand: 0 74 117;
+    --border: 0 0 0;
+    --input: 0 0 0;
+    --ring: 0 0 0;
+    --destructive: 180 35 24;
+    --destructive-foreground: 255 255 255;
   }
-  .text-5xl {
-    font-size: 1.5rem !important;
+
+  .dark.hc {
+    --background: 0 0 0;
+    --foreground: 255 255 255;
+    --card: 0 0 0;
+    --card-foreground: 255 255 255;
+    --popover: 0 0 0;
+    --popover-foreground: 255 255 255;
+    --surface: 0 0 0;
+    --surface-alt: 0 0 0;
+    --primary: 255 212 0;
+    --primary-foreground: 0 0 0;
+    --secondary: 0 0 0;
+    --secondary-foreground: 255 255 255;
+    --muted: 26 26 26;
+    --muted-foreground: 229 229 229;
+    --accent: 0 0 0;
+    --accent-foreground: 255 212 0;
+    --brand: 255 212 0;
+    --border: 255 255 255;
+    --input: 255 255 255;
+    --ring: 255 212 0;
+    --destructive: 255 212 0;
+    --destructive-foreground: 0 0 0;
   }
-  .text-2xl {
-    font-size: 1.25rem !important;
+
+  html {
+    font-size: var(--font-scale, 106.25%);
+    scroll-behavior: smooth;
   }
-  .gap-8 {
-    gap: 1rem !important;
+
+  body {
+    @apply bg-background text-foreground font-sans antialiased;
+    line-height: 1.6;
   }
-  header {
-    padding: 0.5rem !important;
+
+  h1,
+  h2,
+  h3,
+  h4 {
+    text-wrap: balance;
+    @apply tracking-tight;
   }
-  header h1 {
-    font-size: 1rem !important;
+
+  :focus-visible {
+    outline: 3px solid rgb(var(--ring));
+    outline-offset: 2px;
+    border-radius: 6px;
+  }
+
+  .hc .prose-links a {
+    text-decoration: underline;
+    text-underline-offset: 3px;
+  }
+
+  @media (prefers-reduced-motion: reduce) {
+    *,
+    *::before,
+    *::after {
+      animation-duration: 0.01ms !important;
+      transition-duration: 0.01ms !important;
+      scroll-behavior: auto !important;
+    }
   }
 }
-

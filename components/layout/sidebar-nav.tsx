@@ -1,0 +1,252 @@
+"use client"
+
+import { useEffect, useState } from "react"
+import Link from "next/link"
+import { usePathname } from "next/navigation"
+import { ChevronDown, ExternalLink, Home } from "lucide-react"
+import { HOME, NAV_SECTIONS, isActive, normalizePathname } from "@/lib/navigation"
+import { cn } from "@/lib/utils"
+
+interface SidebarNavProps {
+  collapsed?: boolean
+  onNavigate?: () => void
+}
+
+export function SidebarNav({ collapsed = false, onNavigate }: SidebarNavProps) {
+  const pathname = usePathname()
+
+  const [openSections, setOpenSections] = useState<Record<string, boolean>>(() => {
+    const initial: Record<string, boolean> = {}
+    for (const section of NAV_SECTIONS) {
+      initial[section.id] = isActive(pathname, section.href)
+    }
+    return initial
+  })
+
+  useEffect(() => {
+    setOpenSections((prev) => {
+      const next = { ...prev }
+      for (const section of NAV_SECTIONS) {
+        if (isActive(pathname, section.href)) {
+          next[section.id] = true
+        }
+      }
+      return next
+    })
+  }, [pathname])
+
+  const toggleSection = (id: string) => {
+    setOpenSections((prev) => ({ ...prev, [id]: !prev[id] }))
+  }
+
+  const homeActive = isActive(pathname, HOME.href)
+
+  if (collapsed) {
+    return (
+      <nav aria-label="Menu lateral recolhido" className="flex flex-1 flex-col items-center gap-2 overflow-y-auto px-2 py-4">
+        <Link
+          href={HOME.href}
+          onClick={onNavigate}
+          title={HOME.title}
+          aria-label={HOME.title}
+          aria-current={homeActive ? "page" : undefined}
+          className={cn(
+            "relative flex size-11 items-center justify-center rounded-xl transition-colors",
+            homeActive
+              ? "bg-accent text-accent-foreground font-semibold"
+              : "text-foreground/85 hover:bg-accent hover:text-accent-foreground",
+          )}
+        >
+          {homeActive && (
+            <span className="absolute left-0 top-2 bottom-2 w-[3px] rounded-full bg-primary" aria-hidden="true" />
+          )}
+          <Home className="size-5" aria-hidden="true" />
+        </Link>
+
+        <div className="my-1 h-px w-8 bg-border" aria-hidden="true" />
+
+        {NAV_SECTIONS.map((section) => {
+          const Icon = section.icon
+          const active = isActive(pathname, section.href)
+          return (
+            <Link
+              key={section.id}
+              href={section.href}
+              onClick={onNavigate}
+              title={section.title}
+              aria-label={section.title}
+              aria-current={active ? "page" : undefined}
+              className={cn(
+                "relative flex size-11 items-center justify-center rounded-xl transition-colors",
+                active
+                  ? "bg-accent text-accent-foreground font-semibold"
+                  : "text-foreground/85 hover:bg-accent hover:text-accent-foreground",
+              )}
+            >
+              {active && (
+                <span className="absolute left-0 top-2 bottom-2 w-[3px] rounded-full bg-primary" aria-hidden="true" />
+              )}
+              <Icon className="size-5" aria-hidden="true" />
+            </Link>
+          )
+        })}
+      </nav>
+    )
+  }
+
+  return (
+    <nav aria-label="Menu lateral" className="flex flex-1 flex-col gap-5 overflow-y-auto px-3 py-4">
+      <div>
+        <Link
+          href={HOME.href}
+          onClick={onNavigate}
+          aria-current={homeActive ? "page" : undefined}
+          className={cn(
+            "relative flex min-h-11 items-center gap-3 rounded-lg px-3 py-2.5 text-[0.95rem] font-medium transition-colors",
+            homeActive
+              ? "bg-accent text-accent-foreground font-semibold"
+              : "text-foreground/90 hover:bg-accent hover:text-accent-foreground",
+          )}
+        >
+          {homeActive && (
+            <span className="absolute left-0 top-2 bottom-2 w-[3px] rounded-full bg-primary" aria-hidden="true" />
+          )}
+          <Home className="size-5 shrink-0" aria-hidden="true" />
+          <span>{HOME.title}</span>
+        </Link>
+      </div>
+
+      <div className="space-y-1.5">
+        <p className="px-3 text-xs font-semibold uppercase tracking-wider text-muted-foreground">
+          Serviços
+        </p>
+
+        <ul className="space-y-1">
+          {NAV_SECTIONS.map((section) => {
+            const Icon = section.icon
+            const isOpen = Boolean(openSections[section.id])
+            const sectionExactActive = normalizePathname(pathname) === section.href
+            const sectionGroupActive = isActive(pathname, section.href)
+            const panelId = `sidebar-section-${section.id}`
+
+            return (
+              <li key={section.id}>
+                <button
+                  type="button"
+                  aria-expanded={isOpen}
+                  aria-controls={panelId}
+                  onClick={() => toggleSection(section.id)}
+                  className={cn(
+                    "flex min-h-11 w-full items-center justify-between gap-2 rounded-lg px-3 py-2.5 text-left text-[0.95rem] font-medium transition-colors",
+                    sectionGroupActive
+                      ? "text-foreground font-semibold hover:bg-accent hover:text-accent-foreground"
+                      : "text-foreground/90 hover:bg-accent hover:text-accent-foreground",
+                  )}
+                >
+                  <span className="flex min-w-0 items-center gap-3">
+                    <Icon className="size-5 shrink-0 text-accent-foreground" aria-hidden="true" />
+                    <span className="truncate">{section.title}</span>
+                  </span>
+                  <ChevronDown
+                    className={cn(
+                      "size-4 shrink-0 text-muted-foreground transition-transform duration-200",
+                      isOpen && "rotate-180",
+                    )}
+                    aria-hidden="true"
+                  />
+                </button>
+
+                {isOpen && (
+                  <ul id={panelId} className="mt-1 space-y-0.5 pl-4">
+                    <li>
+                      <Link
+                        href={section.href}
+                        onClick={onNavigate}
+                        aria-current={sectionExactActive ? "page" : undefined}
+                        className={cn(
+                          "relative flex min-h-11 items-center gap-3 rounded-lg px-3 py-2 text-[0.95rem] font-medium transition-colors",
+                          sectionExactActive
+                            ? "bg-accent text-accent-foreground font-semibold"
+                            : "text-foreground/90 hover:bg-accent hover:text-accent-foreground",
+                        )}
+                      >
+                        {sectionExactActive && (
+                          <span
+                            className="absolute left-0 top-2 bottom-2 w-[3px] rounded-full bg-primary"
+                            aria-hidden="true"
+                          />
+                        )}
+                        <span>Visão geral</span>
+                      </Link>
+                    </li>
+
+                    {section.items.map((item) => {
+                      if (!item.href) {
+                        return (
+                          <li key={item.id}>
+                            <div
+                              aria-disabled="true"
+                              className="flex min-h-11 items-center justify-between gap-2 rounded-lg px-3 py-2 text-[0.95rem] font-medium text-muted-foreground opacity-75 cursor-not-allowed"
+                            >
+                              <span className="truncate">{item.title}</span>
+                              <span className="shrink-0 rounded-full bg-muted px-2 py-0.5 text-xs font-semibold text-muted-foreground">
+                                Em breve
+                              </span>
+                            </div>
+                          </li>
+                        )
+                      }
+
+                      if (item.external) {
+                        return (
+                          <li key={item.id}>
+                            <a
+                              href={item.href}
+                              target="_blank"
+                              rel="noopener noreferrer"
+                              onClick={onNavigate}
+                              className="flex min-h-11 items-center justify-between gap-2 rounded-lg px-3 py-2 text-[0.95rem] font-medium text-foreground/90 transition-colors hover:bg-accent hover:text-accent-foreground"
+                            >
+                              <span className="truncate">{item.title}</span>
+                              <ExternalLink className="size-4 shrink-0 text-muted-foreground" aria-hidden="true" />
+                              <span className="sr-only">(abre em nova aba)</span>
+                            </a>
+                          </li>
+                        )
+                      }
+
+                      const itemActive = isActive(pathname, item.href)
+                      return (
+                        <li key={item.id}>
+                          <Link
+                            href={item.href}
+                            onClick={onNavigate}
+                            aria-current={itemActive ? "page" : undefined}
+                            className={cn(
+                              "relative flex min-h-11 items-center gap-3 rounded-lg px-3 py-2 text-[0.95rem] font-medium transition-colors",
+                              itemActive
+                                ? "bg-accent text-accent-foreground font-semibold"
+                                : "text-foreground/90 hover:bg-accent hover:text-accent-foreground",
+                            )}
+                          >
+                            {itemActive && (
+                              <span
+                                className="absolute left-0 top-2 bottom-2 w-[3px] rounded-full bg-primary"
+                                aria-hidden="true"
+                              />
+                            )}
+                            <span className="truncate">{item.title}</span>
+                          </Link>
+                        </li>
+                      )
+                    })}
+                  </ul>
+                )}
+              </li>
+            )
+          })}
+        </ul>
+      </div>
+    </nav>
+  )
+}

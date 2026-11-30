@@ -1,143 +1,150 @@
 "use client"
 
 import { useState } from "react"
-import { ArrowLeft, BarChart, BarChart2, FileText, CloudDownload, ClipboardList } from "lucide-react"
-import Link from "next/link"
-import { YearSelector } from "@/components/year-selector"
+import { BarChart, BarChart2, ClipboardList, CloudDownload, FileText } from "lucide-react"
+import { getBreadcrumbs } from "@/lib/navigation"
+import { PageHeader } from "@/components/ui-kit/page-header"
+import { SectionHeading } from "@/components/ui-kit/section-heading"
+import { CardGrid } from "@/components/ui-kit/card-grid"
+import { LinkCard } from "@/components/ui-kit/link-card"
+import { SegmentedControl } from "@/components/ui-kit/segmented-control"
+
+const URLS_BY_YEAR: Record<
+  string,
+  {
+    abordagemSocial: string
+    painelGeral: string
+    coordenadoria: string
+    creas: string
+    centroPop: string
+  }
+> = {
+  "2025": {
+    abordagemSocial:
+      "https://siurb.rio/portal/apps/experiencebuilder/experience/?id=8b5372c3bcc64cdb8658ed3f994b41cc&page=2025-Painel-Geral",
+    painelGeral:
+      "https://siurb.rio/portal/apps/experiencebuilder/experience/?id=8b5372c3bcc64cdb8658ed3f994b41cc&page=2025-Painel-Geral-de-Atendimentos",
+    coordenadoria:
+      "https://siurb.rio/portal/apps/experiencebuilder/experience/?id=8b5372c3bcc64cdb8658ed3f994b41cc&page=2025-Painel-CTPR",
+    creas:
+      "https://siurb.rio/portal/apps/experiencebuilder/experience/?id=8b5372c3bcc64cdb8658ed3f994b41cc&page=2025-Painel-CREAS",
+    centroPop:
+      "https://siurb.rio/portal/apps/experiencebuilder/experience/?id=8b5372c3bcc64cdb8658ed3f994b41cc&page=2025-Painel-Centro-POP",
+  },
+  "2024": {
+    // TODO: links reais de 2024 pendentes
+    abordagemSocial: "",
+    painelGeral: "",
+    coordenadoria: "",
+    creas: "",
+    centroPop: "",
+  },
+}
 
 export function AbordagemSocialPage() {
   const [selectedYear, setSelectedYear] = useState("2025")
+  const urls = URLS_BY_YEAR[selectedYear] ?? URLS_BY_YEAR["2025"]
 
-  const openExternalLink = (url: string) => {
-    window.open(url, "_blank")
-  }
-
-  const getUrls = () => {
-    if (selectedYear === "2024") {
-      return {
-        abordagemSocial: "",
-        coordenadoria: "",
-        creas: "",
-        centroPop: "",
-        painelGeral: "",
-      }
-    } else {
-      return {
-        abordagemSocial: "https://siurb.rio/portal/apps/experiencebuilder/experience/?id=8b5372c3bcc64cdb8658ed3f994b41cc&page=2025-Painel-Geral",
-        coordenadoria: "https://siurb.rio/portal/apps/experiencebuilder/experience/?id=8b5372c3bcc64cdb8658ed3f994b41cc&page=2025-Painel-CTPR",
-        creas: "https://siurb.rio/portal/apps/experiencebuilder/experience/?id=8b5372c3bcc64cdb8658ed3f994b41cc&page=2025-Painel-CREAS",
-        centroPop: "https://siurb.rio/portal/apps/experiencebuilder/experience/?id=8b5372c3bcc64cdb8658ed3f994b41cc&page=2025-Painel-Centro-POP",
-        painelGeral: "https://siurb.rio/portal/apps/experiencebuilder/experience/?id=8b5372c3bcc64cdb8658ed3f994b41cc&page=2025-Painel-Geral-de-Atendimentos",
-      }
-    }
-  }
-
-  const urls = getUrls()
+  const panels = [
+    {
+      id: "abordagem-ano",
+      title: `Abordagem Social ${selectedYear}`,
+      href: urls.abordagemSocial,
+      icon: BarChart,
+    },
+    {
+      id: "painel-geral",
+      title: "Painel Geral de Atendimentos",
+      href: urls.painelGeral,
+      icon: BarChart2,
+    },
+    {
+      id: "coordenadoria",
+      title: "Coordenadoria",
+      href: urls.coordenadoria,
+      icon: BarChart,
+    },
+    {
+      id: "creas",
+      title: "CREAS",
+      href: urls.creas,
+      icon: BarChart,
+    },
+    {
+      id: "centro-pop",
+      title: "Centro Pop",
+      href: urls.centroPop,
+      icon: BarChart,
+    },
+  ]
 
   return (
-    <div className="space-y-8">
-      <div className="bg-surface rounded-md p-8 border border-border shadow-sm">
-        <div className="flex items-center gap-3 text-primary mb-6">
-          <Link
-            href="/homepage"
-            className="flex items-center gap-2 text-primary text-lg group p-0 h-auto"
-            style={{ WebkitTapHighlightColor: "transparent" }}
-          >
-            <ArrowLeft className="h-7 w-7" />
-            <span className="group-hover:underline transition">Página inicial</span>
-          </Link>
-          <span>/</span>
-          <span className="text-2xl font-bold text-primary flex items-center h-7">Abordagem Social</span>
-        </div>
-        <h1 className="text-5xl font-bold text-primary text-right opacity-50">
-          PROTEÇÃO SOCIAL ESPECIAL
-        </h1>
+    <div>
+      <PageHeader
+        breadcrumbs={getBreadcrumbs("/pse/abordagem")}
+        eyebrow="Proteção Social Especial"
+        title="Abordagem Social"
+        description="Registro de fichas de abordagem, painéis de atendimentos por unidade e download da base."
+      />
+
+      <div className="mb-10">
+        <LinkCard
+          title="Preenchimento Abordagem Social 2025"
+          description="Formulário de preenchimento da ficha de abordagem social no SIURB."
+          href="https://siurb.rio/portal/apps/experiencebuilder/experience/?id=8b5372c3bcc64cdb8658ed3f994b41cc&page=Preenchimento-ficha-de-abordagem"
+          external
+          icon={ClipboardList}
+          badge="Formulário ativo"
+          highlighted
+        />
       </div>
 
-      <div className="grid grid-cols-1 md:grid-cols-1 gap-8">
-        <div
-          className="bg-surface rounded-md p-8 flex flex-col items-center text-center h-64 cursor-pointer transition-transform hover:scale-105 border border-border shadow-sm"
-          onClick={() => openExternalLink("https://siurb.rio/portal/apps/experiencebuilder/experience/?id=8b5372c3bcc64cdb8658ed3f994b41cc&page=Preenchimento-ficha-de-abordagem")}
-        >
-          <div className="bg-surface-alt p-6 rounded-md mb-6 flex items-center justify-center border border-border">
-            <ClipboardList className="h-24 w-24 text-sky-400" />
-          </div>
-          <h3 className="text-primary font-medium text-xl">
-            Preenchimento Abordagem Social 2025
-          </h3>
+      <div className="mt-12 mb-5 flex flex-col gap-4 sm:flex-row sm:items-center sm:justify-between">
+        <div>
+          <h2 className="text-xl font-semibold text-foreground sm:text-2xl">
+            Painéis de Monitoramento
+          </h2>
+          <p className="mt-1 text-base text-muted-foreground">
+            Selecione o ano de referência para consultar os painéis.
+          </p>
         </div>
+        <SegmentedControl
+          label="Ano dos painéis"
+          options={["2025", "2024"]}
+          value={selectedYear}
+          onChange={setSelectedYear}
+        />
       </div>
 
-      <YearSelector currentYear={selectedYear} onYearChange={setSelectedYear} />
-
-      <div className="grid grid-cols-1 md:grid-cols-5 gap-8">
-        {[
-          {
-            url: urls.abordagemSocial,
-            icon: <BarChart className="h-24 w-24 text-sky-400" />,
-            label: `Abordagem Social ${selectedYear}`,
-          },
-          {
-            url: urls.painelGeral,
-            icon: <BarChart2 className="h-24 w-24 text-sky-400" />,
-            label: "Painel Geral de Atendimentos",
-          },
-          {
-            url: urls.coordenadoria,
-            icon: <BarChart className="h-24 w-24 text-sky-400" />,
-            label: "Coordenadoria",
-          },
-          {
-            url: urls.creas,
-            icon: <BarChart className="h-24 w-24 text-sky-400" />,
-            label: "CREAS",
-          },
-          {
-            url: urls.centroPop,
-            icon: <BarChart className="h-24 w-24 text-sky-400" />,
-            label: "Centro Pop",
-          }
-        ].map(({ url, icon, label }) => (
-          <div
-            key={label}
-            className="bg-surface rounded-md p-8 flex flex-col items-center text-center h-64 cursor-pointer transition-transform hover:scale-105 border border-border shadow-sm"
-            onClick={() => openExternalLink(url)}
-          >
-            <div className="bg-surface-alt p-6 rounded-md mb-6 flex items-center justify-center border border-border">
-              {icon}
-            </div>
-            <h3 className="text-primary font-medium text-xl">{label}</h3>
-          </div>
+      <CardGrid cols={3}>
+        {panels.map((panel) => (
+          <LinkCard
+            key={panel.id}
+            title={panel.title}
+            href={panel.href}
+            external
+            icon={panel.icon}
+          />
         ))}
-      </div>
+      </CardGrid>
 
-      <div className="flex items-center justify-center">
-        <div className="h-px bg-border flex-grow" />
-        <h2 className="text-2xl font-bold text-primary text-center mx-6">Ferramentas</h2>
-        <div className="h-px bg-border flex-grow" />
-      </div>
-
-      <div className="grid grid-cols-1 md:grid-cols-2 gap-8">
-        <div
-          className="bg-surface rounded-md p-8 flex flex-col items-center text-center h-64 cursor-pointer transition-transform hover:scale-105 border border-border shadow-sm"
-          onClick={() => openExternalLink("")}
-        >
-          <div className="bg-surface-alt p-6 rounded-md mb-6 flex items-center justify-center border border-border">
-            <FileText className="h-24 w-24 text-sky-400" />
-          </div>
-          <h3 className="text-primary font-medium text-xl">Documentação</h3>
-        </div>
-
-        <div
-          className="bg-surface rounded-md p-8 flex flex-col items-center text-center h-64 cursor-pointer transition-transform hover:scale-105 border border-border shadow-sm"
-          onClick={() => openExternalLink("https://siurb.rio/portal/apps/webappviewer/index.html?id=a1029ef4c12340f38c2bae1021cbbffb")}
-        >
-          <div className="bg-surface-alt p-6 rounded-md mb-6 flex items-center justify-center border border-border">
-            <CloudDownload className="h-24 w-24 text-sky-400" />
-          </div>
-          <h3 className="text-primary font-medium text-xl">Download da Base de Dados</h3>
-        </div>
-      </div>
+      <SectionHeading title="Ferramentas" />
+      <CardGrid cols={2}>
+        <LinkCard
+          title="Documentação"
+          description="Orientações operacionais da Abordagem Social."
+          href=""
+          external
+          icon={FileText}
+        />
+        <LinkCard
+          title="Download da Base de Dados"
+          description="Consulta e exportação da base de abordagem social."
+          href="https://siurb.rio/portal/apps/webappviewer/index.html?id=a1029ef4c12340f38c2bae1021cbbffb"
+          external
+          icon={CloudDownload}
+        />
+      </CardGrid>
     </div>
   )
 }
