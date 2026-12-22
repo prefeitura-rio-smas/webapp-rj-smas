@@ -1,6 +1,7 @@
 "use client"
 
 import {
+  AlertTriangle,
   ArrowLeft,
   Check,
   ChevronDown,
@@ -13,6 +14,7 @@ import {
   GripVertical,
   HelpCircle,
   History,
+  Info,
   LayoutGrid,
   Link2,
   Monitor,
@@ -726,10 +728,33 @@ export default function ConfigurarPage() {
                 <LayoutGroup>
                 {selectedPage === "/" ? (
                   <>
+                    {config.homeBanner?.notice?.trim() && (
+                      <div
+                        className={`mb-3 flex items-center justify-center gap-2 rounded-xl border px-3.5 py-2 text-center text-xs font-medium ${
+                          config.homeBanner.noticeTone === "warning"
+                            ? "border-amber-300 bg-amber-50 text-amber-900 dark:border-amber-700/70 dark:bg-amber-950/40 dark:text-amber-200"
+                            : "border-sky-200 bg-sky-50 text-sky-900 dark:border-sky-800/70 dark:bg-sky-950/40 dark:text-sky-200"
+                        }`}
+                      >
+                        {config.homeBanner.noticeTone === "warning" ? (
+                          <AlertTriangle className="size-3.5 shrink-0 text-amber-600 dark:text-amber-400" aria-hidden="true" />
+                        ) : (
+                          <Info className="size-3.5 shrink-0 text-[#006B99] dark:text-sky-400" aria-hidden="true" />
+                        )}
+                        <span>{config.homeBanner.notice}</span>
+                      </div>
+                    )}
                     <div className="relative overflow-hidden rounded-3xl bg-gradient-to-br from-[#0E2444] via-[#13335F] to-[#0B4F78] p-5 text-white shadow-md sm:p-7">
                       <div aria-hidden="true" className="pointer-events-none absolute inset-0 opacity-20 [background-image:radial-gradient(rgba(255,255,255,0.35)_1px,transparent_1px)] [background-size:18px_18px]" />
-                      <p className="relative text-[10px] font-bold uppercase tracking-wider text-white/80">Secretaria Municipal de Assistência Social</p>
-                      <h2 className="relative mt-2 text-xl font-bold sm:text-2xl">Sistema Integrado SMAS-Rio</h2>
+                      <p className="relative text-[10px] font-bold uppercase tracking-wider text-white/80">
+                        {config.homeBanner?.eyebrow?.trim() || "Secretaria Municipal de Assistência Social"}
+                      </p>
+                      <h2 className="relative mt-2 text-xl font-bold sm:text-2xl">
+                        {config.homeBanner?.title?.trim() || "Bem-vindo(a) ao Sistema Integrado SMAS-Rio"}
+                      </h2>
+                      <p className="relative mt-1.5 text-xs text-white/85">
+                        {config.homeBanner?.description?.trim() || "Acesso centralizado a painéis de monitoramento, formulários, bases de dados e documentação técnica."}
+                      </p>
                     </div>
                     {getEditorPartitions(config, "/", selectedSection).map((partition) => {
                       const filterOptions = partition.filterOptions?.filter((opt) => opt.trim().length > 0) ?? []
@@ -1644,51 +1669,47 @@ function PropertiesPanel({
 
   return (
     <div className={expanded ? "block" : "hidden"}>
-      <nav
-        aria-label="Navegação do editor"
-        className="mb-3 flex items-center justify-between gap-2 rounded-lg border border-slate-200 bg-slate-50 px-2.5 py-2 text-xs"
-      >
-        <ol className="flex min-w-0 flex-wrap items-center gap-1">
-          <li>
-            <button
-              type="button"
-              onClick={() => setSelectedPage("/")}
-              className={`rounded px-1.5 py-0.5 font-semibold transition-colors ${selectedPage === "/" ? "text-slate-900" : "text-[#006B99] hover:bg-white"}`}
-            >
-              Início
-            </button>
-          </li>
-          {selectedPage !== "/" && (
-            <>
-              <li aria-hidden="true" className="text-slate-400">
-                <ChevronRight className="size-3.5" />
-              </li>
-              <li className="min-w-0">
-                <button
-                  type="button"
-                  onClick={() => setSelectedPage(parentSection.href)}
-                  className={`max-w-[110px] truncate rounded px-1.5 py-0.5 font-semibold transition-colors ${!page ? "text-slate-900" : "text-[#006B99] hover:bg-white"}`}
-                  title={parentSection.title}
-                >
-                  {parentSection.shortTitle || parentSection.title}
-                </button>
-              </li>
-            </>
-          )}
-          {page && (
-            <>
-              <li aria-hidden="true" className="text-slate-400">
-                <ChevronRight className="size-3.5" />
-              </li>
-              <li className="min-w-0">
-                <span className="block max-w-[120px] truncate px-1 font-semibold text-slate-900" title={page.title}>
-                  {page.title}
-                </span>
-              </li>
-            </>
-          )}
-        </ol>
-        {selectedPage !== "/" && (
+      {selectedPage !== "/" && (
+        <nav
+          aria-label="Navegação do editor"
+          className="mb-3 flex items-center justify-between gap-2 rounded-lg border border-slate-200 bg-slate-50 px-2.5 py-2 text-xs"
+        >
+          <ol className="flex min-w-0 flex-wrap items-center gap-1">
+            <li>
+              <button
+                type="button"
+                onClick={() => setSelectedPage("/")}
+                className="rounded px-1.5 py-0.5 font-semibold text-[#006B99] transition-colors hover:bg-white"
+              >
+                Início
+              </button>
+            </li>
+            <li aria-hidden="true" className="text-slate-400">
+              <ChevronRight className="size-3.5" />
+            </li>
+            <li className="min-w-0">
+              <button
+                type="button"
+                onClick={() => setSelectedPage(parentSection.href)}
+                className={`max-w-[110px] truncate rounded px-1.5 py-0.5 font-semibold transition-colors ${!page ? "text-slate-900" : "text-[#006B99] hover:bg-white"}`}
+                title={parentSection.title}
+              >
+                {parentSection.shortTitle || parentSection.title}
+              </button>
+            </li>
+            {page && (
+              <>
+                <li aria-hidden="true" className="text-slate-400">
+                  <ChevronRight className="size-3.5" />
+                </li>
+                <li className="min-w-0">
+                  <span className="block max-w-[120px] truncate px-1 font-semibold text-slate-900" title={page.title}>
+                    {page.title}
+                  </span>
+                </li>
+              </>
+            )}
+          </ol>
           <button
             type="button"
             onClick={() => setSelectedPage(page ? parentSection.href : "/")}
@@ -1698,8 +1719,96 @@ function PropertiesPanel({
             <ArrowLeft className="size-3" />
             <span>Voltar</span>
           </button>
-        )}
-      </nav>
+        </nav>
+      )}
+
+      {selectedPage === "/" && (
+        <details className="group mb-4 rounded-xl border border-slate-200">
+          <summary className="flex cursor-pointer list-none items-center justify-between gap-2 px-3 py-3 [&::-webkit-details-marker]:hidden">
+            <span>
+              <span className="text-sm font-bold text-slate-800">Banner e aviso do Início</span>
+              <span className="mt-0.5 block text-xs text-slate-500">Edite textos principais e aviso global.</span>
+            </span>
+            <ChevronDown className="size-4 shrink-0 text-slate-400 transition-transform duration-200 group-open:rotate-180" aria-hidden="true" />
+          </summary>
+          <div className="space-y-2.5 border-t border-slate-100 p-3">
+            <label className="block text-xs font-bold text-slate-600">
+              Subtítulo superior
+              <input
+                value={config.homeBanner?.eyebrow ?? ""}
+                placeholder="Secretaria Municipal de Assistência Social"
+                onChange={(e) =>
+                  setConfig({
+                    ...config,
+                    homeBanner: { ...config.homeBanner, eyebrow: e.target.value },
+                  })
+                }
+                className="mt-1 h-9 w-full rounded-lg border border-slate-200 px-3 text-xs font-normal"
+              />
+            </label>
+            <label className="block text-xs font-bold text-slate-600">
+              Título do banner
+              <input
+                value={config.homeBanner?.title ?? ""}
+                placeholder="Bem-vindo(a) ao Sistema Integrado SMAS-Rio"
+                onChange={(e) =>
+                  setConfig({
+                    ...config,
+                    homeBanner: { ...config.homeBanner, title: e.target.value },
+                  })
+                }
+                className="mt-1 h-9 w-full rounded-lg border border-slate-200 px-3 text-xs font-normal"
+              />
+            </label>
+            <label className="block text-xs font-bold text-slate-600">
+              Descrição do banner
+              <textarea
+                value={config.homeBanner?.description ?? ""}
+                placeholder="Acesso centralizado a painéis de monitoramento, formulários, bases de dados e documentação técnica."
+                onChange={(e) =>
+                  setConfig({
+                    ...config,
+                    homeBanner: { ...config.homeBanner, description: e.target.value },
+                  })
+                }
+                className="mt-1 min-h-16 w-full resize-y rounded-lg border border-slate-200 px-3 py-2 text-xs font-normal"
+              />
+            </label>
+            <label className="block text-xs font-bold text-slate-600">
+              Aviso global no topo (opcional)
+              <textarea
+                value={config.homeBanner?.notice ?? ""}
+                placeholder="Ex: Manutenção programada no SIURB sexta-feira às 18h."
+                onChange={(e) =>
+                  setConfig({
+                    ...config,
+                    homeBanner: { ...config.homeBanner, notice: e.target.value },
+                  })
+                }
+                className="mt-1 min-h-14 w-full resize-y rounded-lg border border-slate-200 px-3 py-2 text-xs font-normal"
+              />
+            </label>
+            {config.homeBanner?.notice?.trim() && (
+              <label className="block text-xs font-bold text-slate-600">
+                Estilo do aviso
+                <select
+                  value={config.homeBanner?.noticeTone ?? "info"}
+                  onChange={(e) =>
+                    setConfig({
+                      ...config,
+                      homeBanner: { ...config.homeBanner, noticeTone: e.target.value as "info" | "warning" },
+                    })
+                  }
+                  className="mt-1 h-9 w-full rounded-lg border border-slate-200 px-3 text-xs font-normal"
+                >
+                  <option value="info">Informativo (Azul)</option>
+                  <option value="warning">Alerta (Amarelo)</option>
+                </select>
+              </label>
+            )}
+          </div>
+        </details>
+      )}
 
       <div className="flex items-start justify-between gap-3">
         <div className="min-w-0">
@@ -1876,6 +1985,94 @@ function PropertiesPanel({
           </button>
         </div>
       </details>
+
+      {selectedPage === "/" && (
+        <details className="group mt-4 rounded-xl border border-slate-200">
+          <summary className="flex cursor-pointer list-none items-center justify-between gap-2 px-3 py-3 [&::-webkit-details-marker]:hidden">
+            <span>
+              <span className="text-sm font-bold text-slate-800">Banner e aviso do Início</span>
+              <span className="mt-0.5 block text-xs text-slate-500">Edite textos principais e aviso global.</span>
+            </span>
+            <ChevronDown className="size-4 shrink-0 text-slate-400 transition-transform duration-200 group-open:rotate-180" aria-hidden="true" />
+          </summary>
+          <div className="space-y-2.5 border-t border-slate-100 p-3">
+            <label className="block text-xs font-bold text-slate-600">
+              Subtítulo superior
+              <input
+                value={config.homeBanner?.eyebrow ?? ""}
+                placeholder="Secretaria Municipal de Assistência Social"
+                onChange={(e) =>
+                  setConfig({
+                    ...config,
+                    homeBanner: { ...config.homeBanner, eyebrow: e.target.value },
+                  })
+                }
+                className="mt-1 h-9 w-full rounded-lg border border-slate-200 px-3 text-xs font-normal"
+              />
+            </label>
+            <label className="block text-xs font-bold text-slate-600">
+              Título do banner
+              <input
+                value={config.homeBanner?.title ?? ""}
+                placeholder="Bem-vindo(a) ao Sistema Integrado SMAS-Rio"
+                onChange={(e) =>
+                  setConfig({
+                    ...config,
+                    homeBanner: { ...config.homeBanner, title: e.target.value },
+                  })
+                }
+                className="mt-1 h-9 w-full rounded-lg border border-slate-200 px-3 text-xs font-normal"
+              />
+            </label>
+            <label className="block text-xs font-bold text-slate-600">
+              Descrição do banner
+              <textarea
+                value={config.homeBanner?.description ?? ""}
+                placeholder="Acesso centralizado a painéis de monitoramento, formulários, bases de dados e documentação técnica."
+                onChange={(e) =>
+                  setConfig({
+                    ...config,
+                    homeBanner: { ...config.homeBanner, description: e.target.value },
+                  })
+                }
+                className="mt-1 min-h-16 w-full resize-y rounded-lg border border-slate-200 px-3 py-2 text-xs font-normal"
+              />
+            </label>
+            <label className="block text-xs font-bold text-slate-600">
+              Aviso global no topo (opcional)
+              <textarea
+                value={config.homeBanner?.notice ?? ""}
+                placeholder="Ex: Manutenção programada no SIURB sexta-feira às 18h."
+                onChange={(e) =>
+                  setConfig({
+                    ...config,
+                    homeBanner: { ...config.homeBanner, notice: e.target.value },
+                  })
+                }
+                className="mt-1 min-h-14 w-full resize-y rounded-lg border border-slate-200 px-3 py-2 text-xs font-normal"
+              />
+            </label>
+            {config.homeBanner?.notice?.trim() && (
+              <label className="block text-xs font-bold text-slate-600">
+                Estilo do aviso
+                <select
+                  value={config.homeBanner?.noticeTone ?? "info"}
+                  onChange={(e) =>
+                    setConfig({
+                      ...config,
+                      homeBanner: { ...config.homeBanner, noticeTone: e.target.value as "info" | "warning" },
+                    })
+                  }
+                  className="mt-1 h-9 w-full rounded-lg border border-slate-200 px-3 text-xs font-normal"
+                >
+                  <option value="info">Informativo (Azul)</option>
+                  <option value="warning">Alerta (Amarelo)</option>
+                </select>
+              </label>
+            )}
+          </div>
+        </details>
+      )}
 
       <details open className="group mt-4 rounded-xl border border-slate-200">
         <summary className="flex cursor-pointer list-none items-center justify-between gap-2 px-3 py-3 [&::-webkit-details-marker]:hidden">

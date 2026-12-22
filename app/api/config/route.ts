@@ -255,6 +255,9 @@ function normalizeConfig(raw: unknown) {
     accentColor: (raw as { accentColor?: unknown }).accentColor ?? "#006B99",
     surfaceColor: (raw as { surfaceColor?: unknown }).surfaceColor ?? "#FFFFFF",
     cornerRadius: (raw as { cornerRadius?: unknown }).cornerRadius ?? "large",
+    homeBanner: (raw as { homeBanner?: unknown }).homeBanner && typeof (raw as { homeBanner?: unknown }).homeBanner === "object"
+      ? (raw as { homeBanner: Record<string, unknown> }).homeBanner
+      : undefined,
     sharedItems: Array.isArray((raw as { sharedItems?: unknown }).sharedItems)
       ? (raw as { sharedItems: unknown[] }).sharedItems
       : [],

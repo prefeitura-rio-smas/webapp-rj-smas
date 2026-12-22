@@ -3,7 +3,7 @@
 import { useState } from "react"
 import Link from "next/link"
 import { motion } from "framer-motion"
-import { ArrowRight, ExternalLink } from "lucide-react"
+import { ArrowRight, ExternalLink, Info, AlertTriangle } from "lucide-react"
 import { NAV_SECTIONS } from "@/lib/navigation"
 import { SNAPPY_SPRING } from "@/components/motion/primitives"
 import { SectionHeading } from "@/components/ui-kit/section-heading"
@@ -27,8 +27,35 @@ export function HomePage() {
       ? "rounded-xl"
       : "rounded-2xl"
 
+  const banner = {
+    eyebrow: config.homeBanner?.eyebrow?.trim() || "Secretaria Municipal de Assistência Social",
+    title: config.homeBanner?.title?.trim() || "Bem-vindo(a) ao Sistema Integrado SMAS-Rio",
+    description:
+      config.homeBanner?.description?.trim() ||
+      "Acesso centralizado a painéis de monitoramento, formulários, bases de dados e documentação técnica.",
+    notice: config.homeBanner?.notice?.trim() || "",
+    noticeTone: config.homeBanner?.noticeTone ?? "info",
+  }
+
   return (
     <div>
+      {banner.notice && (
+        <div
+          role="status"
+          className={`mb-5 flex items-center justify-center gap-2.5 rounded-2xl border px-4 py-3 text-center text-sm font-medium ${
+            banner.noticeTone === "warning"
+              ? "border-amber-300 bg-amber-50 text-amber-950 dark:border-amber-700/70 dark:bg-amber-950/40 dark:text-amber-200"
+              : "border-sky-200 bg-sky-50 text-sky-950 dark:border-sky-800/70 dark:bg-sky-950/40 dark:text-sky-200"
+          }`}
+        >
+          {banner.noticeTone === "warning" ? (
+            <AlertTriangle className="size-4 shrink-0 text-amber-600 dark:text-amber-400" aria-hidden="true" />
+          ) : (
+            <Info className="size-4 shrink-0 text-[#006B99] dark:text-sky-400" aria-hidden="true" />
+          )}
+          <p className="leading-relaxed">{banner.notice}</p>
+        </div>
+      )}
       <motion.section
         initial={{ opacity: 0, y: 12 }}
         animate={{ opacity: 1, y: 0 }}
@@ -55,13 +82,13 @@ export function HomePage() {
         <div className="relative max-w-3xl">
           <span className="inline-flex items-center gap-2 rounded-full border border-white/20 bg-white/10 px-3.5 py-1 text-xs font-semibold uppercase tracking-wider text-white/95 backdrop-blur-md hc:border-border hc:bg-transparent hc:px-0 hc:text-primary-foreground">
             <span className="size-1.5 rounded-full bg-cyan-300 hc:hidden" aria-hidden="true" />
-            Secretaria Municipal de Assistência Social
+            {banner.eyebrow}
           </span>
           <h1 className="mt-4 text-3xl font-bold tracking-tight text-white sm:text-4xl hc:text-primary-foreground">
-            Bem-vindo(a) ao Sistema Integrado SMAS-Rio
+            {banner.title}
           </h1>
           <p className="mt-3 text-lg text-white/85 hc:text-primary-foreground/90">
-            Acesso centralizado a painéis de monitoramento, formulários, bases de dados e documentação técnica.
+            {banner.description}
           </p>
           <div className="mt-6 flex flex-wrap gap-2 hc:hidden">
             {sections.map((section) => (

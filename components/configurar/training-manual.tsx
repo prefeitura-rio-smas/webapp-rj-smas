@@ -274,7 +274,10 @@ function TrainingManualBody({ standalone = false }: { standalone?: boolean }) {
                   <p className="text-xs font-bold uppercase tracking-wider text-[#006B99]">4. Coluna da Direita — Editar Textos, Partições e Botões</p>
                   <div className="space-y-2 text-xs leading-relaxed text-slate-600">
                     <p>
-                      <strong>Barra de caminho no topo (<code className="rounded bg-slate-100 px-1">Início &gt; ...</code> + <code className="rounded bg-slate-100 px-1">← Voltar</code>):</strong> mostra em qual página você está e permite voltar um nível.
+                      <strong>Banner e aviso do Início:</strong> quando você está editando a tela inicial, o primeiro bloco da direita permite mudar o subtítulo, título e descrição do banner azul, além de publicar um <em>Aviso global</em> no topo (Informativo azul ou Alerta amarelo).
+                    </p>
+                    <p>
+                      <strong>Barra de caminho no topo (<code className="rounded bg-slate-100 px-1">Início &gt; ...</code> + <code className="rounded bg-slate-100 px-1">← Voltar</code>):</strong> aparece nas páginas internas para mostrar onde você está e voltar um nível.
                     </p>
                     <p>
                       <strong>Detalhes (<Edit3 className="inline size-3.5 text-slate-600" />) e Excluir (<Trash2 className="inline size-3.5 text-red-500" />):</strong> o botão <em>Detalhes</em> abre a janela para trocar título, descrição, endereço (rota) e ícone da página atual. A lixeira apaga a página inteira (pedindo confirmação antes).
@@ -567,7 +570,8 @@ function TrainingManualBody({ standalone = false }: { standalone?: boolean }) {
                 <ul className="space-y-2 text-xs leading-relaxed text-slate-600">
                   <li><strong>Desfazer:</strong> descarta todas as edições não salvas e volta para a última versão gravada no banco.</li>
                   <li><strong>Salvar:</strong> grava no SQLite (<code className="rounded bg-slate-100 px-1">data/smas.sqlite</code>), sincroniza todas as telas abertas e registra a operação na aba <strong>Auditoria</strong>.</li>
-                  <li><strong>Links internos vs externos:</strong> páginas criadas no construtor funcionam imediatamente em rotas próprias (ex.: <code className="rounded bg-slate-100 px-1">/psb/nova-pagina</code>) e links externos abrem em nova aba com o ícone <ExternalLink className="inline size-3" />.</li>
+                  <li><strong>Auditoria completa:</strong> mostra exatamente cada campo alterado (<em>Antes → Depois</em>), permite buscar por texto, filtrar por tipo ou data, <strong>Restaurar</strong> uma versão antiga (marcando a data da restauração no registro) e <strong>Exportar/Importar</strong> backups <code className="rounded bg-slate-100 px-1">.json</code> ou <code className="rounded bg-slate-100 px-1">.sql</code>.</li>
+                  <li><strong>Busca global e Configurações:</strong> no portal público, os usuários contam com a barra <em>Buscar painéis...</em> no topo e o atalho de <em>Configurações</em> no rodapé da barra lateral.</li>
                 </ul>
 
                 <div className="rounded-xl border border-slate-200 bg-white p-4 space-y-2.5">

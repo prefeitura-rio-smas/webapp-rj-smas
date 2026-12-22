@@ -75,6 +75,14 @@ export type Partition = {
   filterOptions?: string[]
 }
 
+export type HomeBannerConfig = {
+  eyebrow?: string
+  title?: string
+  description?: string
+  notice?: string
+  noticeTone?: "info" | "warning"
+}
+
 export type SiteConfig = {
   layout: "cards" | "compact" | "wide"
   gridColumns: 1 | 2 | 3 | 4
@@ -82,6 +90,7 @@ export type SiteConfig = {
   accentColor: string
   surfaceColor: string
   cornerRadius: "small" | "medium" | "large"
+  homeBanner?: HomeBannerConfig
   sections: ConfigSection[]
   partitions: Partition[]
   pages: ConfigPage[]

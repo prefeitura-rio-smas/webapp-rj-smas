@@ -264,6 +264,29 @@ export function computeSiteConfigDiff(beforeRaw: string | null, afterRaw: string
   diffPartitions("Início", before.partitions, after.partitions, changes)
   diffLinks("Recursos globais", before.sharedItems, after.sharedItems, changes)
 
+  // Home banner & global notice
+  const hbKeys = [
+    ["eyebrow", "Subtítulo do banner"],
+    ["title", "Título do banner"],
+    ["description", "Descrição do banner"],
+    ["notice", "Aviso global"],
+    ["noticeTone", "Estilo do aviso"],
+  ] as const
+  for (const [k, label] of hbKeys) {
+    const bVal = formatValue(before.homeBanner?.[k])
+    const aVal = formatValue(after.homeBanner?.[k])
+    if (bVal !== aVal) {
+      changes.push({
+        id: `homeBanner:${k}`,
+        kind: !before.homeBanner?.[k] ? "added" : !after.homeBanner?.[k] ? "removed" : "modified",
+        scope: "Banner e aviso do Início",
+        field: label,
+        before: bVal === "—" ? undefined : bVal,
+        after: aVal === "—" ? undefined : aVal,
+      })
+    }
+  }
+
   // Sections
   const beforeSecs = new Map((before.sections ?? []).map((s) => [s.id, s]))
   const afterSecs = new Map((after.sections ?? []).map((s) => [s.id, s]))
