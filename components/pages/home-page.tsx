@@ -8,11 +8,15 @@ import { NAV_SECTIONS } from "@/lib/navigation"
 import { SNAPPY_SPRING } from "@/components/motion/primitives"
 import { SectionHeading } from "@/components/ui-kit/section-heading"
 import { SegmentedControl } from "@/components/ui-kit/segmented-control"
+import { LinkCard } from "@/components/ui-kit/link-card"
+import { CardGrid } from "@/components/ui-kit/card-grid"
 import { useSiteConfig } from "@/components/site-config-provider"
+import { useFavorites } from "@/lib/use-favorites"
 import { getIcon } from "@/lib/icon-map"
 
 export function HomePage() {
   const { config } = useSiteConfig()
+  const { favorites } = useFavorites()
   const [selectedFilters, setSelectedFilters] = useState<Record<string, string>>({})
   const sections = config.sections.length > 0
     ? config.sections
@@ -104,6 +108,27 @@ export function HomePage() {
           </div>
         </div>
       </motion.section>
+
+      {favorites.length > 0 && (
+        <section aria-label="Meus favoritos" className="mt-12">
+          <SectionHeading
+            title="Meus favoritos"
+            description="Painéis e links fixados por você neste navegador."
+          />
+          <CardGrid cols={favorites.length === 1 ? 1 : favorites.length === 2 ? 2 : 3}>
+            {favorites.map((fav) => (
+              <LinkCard
+                key={`${fav.title}-${fav.href}`}
+                title={fav.title}
+                href={fav.href}
+                external={fav.external}
+                icon={getIcon((fav.iconName as Parameters<typeof getIcon>[0]) || "Star")}
+                iconName={fav.iconName}
+              />
+            ))}
+          </CardGrid>
+        </section>
+      )}
 
       <SectionHeading
         title="Áreas de atuação"

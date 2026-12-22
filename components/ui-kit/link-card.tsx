@@ -2,9 +2,10 @@
 
 import Link from "next/link"
 import { motion } from "framer-motion"
-import { ArrowRight, ExternalLink, type LucideIcon } from "lucide-react"
+import { ArrowRight, ExternalLink, Star, type LucideIcon } from "lucide-react"
 import { SNAPPY_SPRING } from "@/components/motion/primitives"
 import { cn } from "@/lib/utils"
+import { useFavorites } from "@/lib/use-favorites"
 
 interface LinkCardProps {
   title: string
@@ -15,6 +16,8 @@ interface LinkCardProps {
   badge?: string
   highlighted?: boolean
   comingSoon?: boolean
+  iconName?: string
+  allowFavorite?: boolean
 }
 
 export function LinkCard({
@@ -26,8 +29,12 @@ export function LinkCard({
   badge,
   highlighted = false,
   comingSoon = false,
+  iconName,
+  allowFavorite = true,
 }: LinkCardProps) {
   const isDisabled = comingSoon || !href?.trim()
+  const { isFavorite, toggleFavorite } = useFavorites()
+  const favorited = !isDisabled && allowFavorite && isFavorite(href, title)
 
   const cardClasses = cn(
     "group relative flex h-full items-start gap-4 rounded-2xl border border-border/90 bg-card/95 p-5 shadow-[0_4px_20px_-8px_rgba(15,28,46,0.08)] ring-1 ring-black/[0.02] transition-all duration-200 sm:p-6 dark:ring-white/[0.04] hc:border-2 hc:bg-card hc:shadow-none",
@@ -43,7 +50,7 @@ export function LinkCard({
         <Icon className="size-6" aria-hidden="true" />
       </div>
 
-      <div className="min-w-0 flex-1 pr-6">
+      <div className="min-w-0 flex-1 pr-14">
         <div className="flex flex-wrap items-center gap-2">
           <h3 className="text-lg font-semibold leading-snug text-foreground">{title}</h3>
           {isDisabled ? (
@@ -64,16 +71,45 @@ export function LinkCard({
       </div>
 
       {!isDisabled && (
-        <span className="absolute right-5 top-5 text-muted-foreground transition-transform duration-200 group-hover:translate-x-0.5 group-hover:text-accent-foreground sm:right-6 sm:top-6">
-          {external ? (
-            <>
-              <ExternalLink className="size-5" aria-hidden="true" />
-              <span className="sr-only">(abre em nova aba)</span>
-            </>
-          ) : (
-            <ArrowRight className="size-5" aria-hidden="true" />
+        <div className="absolute right-4 top-4 flex items-center gap-1.5 sm:right-5 sm:top-5">
+          {allowFavorite && (
+            <button
+              type="button"
+              onClick={(e) => {
+                e.preventDefault()
+                e.stopPropagation()
+                toggleFavorite({
+                  id: `${title}-${href}`,
+                  title,
+                  href,
+                  external,
+                  iconName,
+                })
+              }}
+              aria-label={favorited ? `Remover ${title} dos favoritos` : `Fixar ${title} nos favoritos`}
+              aria-pressed={favorited}
+              title={favorited ? "Remover dos favoritos" : "Fixar nos favoritos"}
+              className={cn(
+                "flex size-7 items-center justify-center rounded-lg transition-all",
+                favorited
+                  ? "text-amber-500 opacity-100 hover:bg-amber-50 dark:hover:bg-amber-950/40"
+                  : "text-muted-foreground/50 opacity-100 sm:opacity-0 sm:group-hover:opacity-100 hover:bg-accent hover:text-amber-500",
+              )}
+            >
+              <Star className={cn("size-4", favorited && "fill-amber-400")} aria-hidden="true" />
+            </button>
           )}
-        </span>
+          <span className="flex size-7 items-center justify-center text-muted-foreground transition-transform duration-200 group-hover:translate-x-0.5 group-hover:text-accent-foreground">
+            {external ? (
+              <>
+                <ExternalLink className="size-5" aria-hidden="true" />
+                <span className="sr-only">(abre em nova aba)</span>
+              </>
+            ) : (
+              <ArrowRight className="size-5" aria-hidden="true" />
+            )}
+          </span>
+        </div>
       )}
     </>
   )
