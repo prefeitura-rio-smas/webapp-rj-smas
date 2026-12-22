@@ -7,6 +7,7 @@ import { AnimatePresence, motion } from "framer-motion"
 import { ArrowRight, ExternalLink, Search, X } from "lucide-react"
 import { useSiteConfig } from "@/components/site-config-provider"
 import { getIcon } from "@/lib/icon-map"
+import { trackPanelClick } from "@/lib/track-click"
 import type { IconName } from "@/lib/site-config"
 
 type SearchEntry = {
@@ -177,6 +178,7 @@ export function GlobalSearch() {
 
   const navigateTo = (entry: SearchEntry) => {
     if (entry.comingSoon || !entry.href) return
+    trackPanelClick({ title: entry.title, href: entry.href, external: entry.external })
     setOpen(false)
     if (entry.external) {
       window.open(entry.href, "_blank", "noopener,noreferrer")

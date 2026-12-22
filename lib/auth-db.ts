@@ -19,6 +19,26 @@ function dbPath() {
   return resolved
 }
 
+export function ensurePanelClicksTable(db: DatabaseSync) {
+  db.exec(`
+    CREATE TABLE IF NOT EXISTS panel_clicks (
+      id INTEGER PRIMARY KEY AUTOINCREMENT,
+      target_key TEXT NOT NULL,
+      title TEXT NOT NULL,
+      href TEXT NOT NULL,
+      source_path TEXT,
+      external INTEGER NOT NULL DEFAULT 1,
+      clicked_at INTEGER NOT NULL
+    );
+    CREATE INDEX IF NOT EXISTS idx_panel_clicks_clicked_at ON panel_clicks(clicked_at);
+    CREATE INDEX IF NOT EXISTS idx_panel_clicks_target ON panel_clicks(target_key);
+  `)
+  const cols = db.prepare("PRAGMA table_info(panel_clicks)").all() as Array<{ name: string }>
+  if (!cols.some((c) => c.name === "source_path")) {
+    db.exec("ALTER TABLE panel_clicks ADD COLUMN source_path TEXT")
+  }
+}
+
 export function getAuthDb() {
   if (globalThis.__smasAuthDb) return globalThis.__smasAuthDb
 
@@ -58,7 +78,19 @@ export function getAuthDb() {
       after_json TEXT,
       created_at INTEGER NOT NULL
     );
+    CREATE TABLE IF NOT EXISTS panel_clicks (
+      id INTEGER PRIMARY KEY AUTOINCREMENT,
+      target_key TEXT NOT NULL,
+      title TEXT NOT NULL,
+      href TEXT NOT NULL,
+      source_path TEXT,
+      external INTEGER NOT NULL DEFAULT 1,
+      clicked_at INTEGER NOT NULL
+    );
+    CREATE INDEX IF NOT EXISTS idx_panel_clicks_clicked_at ON panel_clicks(clicked_at);
+    CREATE INDEX IF NOT EXISTS idx_panel_clicks_target ON panel_clicks(target_key);
   `)
+  ensurePanelClicksTable(db)
 
   globalThis.__smasAuthDb = db
   return db

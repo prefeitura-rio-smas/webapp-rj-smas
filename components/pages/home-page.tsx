@@ -12,6 +12,7 @@ import { LinkCard } from "@/components/ui-kit/link-card"
 import { CardGrid } from "@/components/ui-kit/card-grid"
 import { useSiteConfig } from "@/components/site-config-provider"
 import { useFavorites } from "@/lib/use-favorites"
+import { trackPanelClick } from "@/lib/track-click"
 import { getIcon } from "@/lib/icon-map"
 
 export function HomePage() {
@@ -260,6 +261,7 @@ export function HomePage() {
                             href={item.href}
                             target="_blank"
                             rel="noopener noreferrer"
+                            onClick={() => trackPanelClick({ title: item.title, href: item.href, external: true })}
                             className="group flex min-h-11 items-center justify-between gap-3 rounded-lg px-2 py-2.5 text-[0.95rem] font-medium text-foreground transition-colors hover:bg-accent hover:text-accent-foreground"
                           >
                             <span className="flex min-w-0 items-center gap-3">

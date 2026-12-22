@@ -6,6 +6,7 @@ import { ArrowRight, ExternalLink, Star, type LucideIcon } from "lucide-react"
 import { SNAPPY_SPRING } from "@/components/motion/primitives"
 import { cn } from "@/lib/utils"
 import { useFavorites } from "@/lib/use-favorites"
+import { trackPanelClick } from "@/lib/track-click"
 
 interface LinkCardProps {
   title: string
@@ -128,6 +129,7 @@ export function LinkCard({
         href={href}
         target="_blank"
         rel="noopener noreferrer"
+        onClick={() => trackPanelClick({ title, href, external: true })}
         whileHover={{ y: -3 }}
         whileTap={{ scale: 0.99 }}
         transition={SNAPPY_SPRING}
