@@ -20,7 +20,7 @@ export async function POST(request: NextRequest) {
     return NextResponse.json({ error: "Sem acesso à configuração." }, { status: 403 })
   }
 
-  const body = (await request.json().catch(() => null)) as { auditId?: number } | null
+  const body = (await request.json().catch(() => null)) as { auditId?: number; target?: "before" | "after" } | null
   if (!body?.auditId) {
     return NextResponse.json({ error: "Registro de auditoria inválido." }, { status: 400 })
   }
@@ -28,14 +28,16 @@ export async function POST(request: NextRequest) {
   const db = getAuthDb()
   ensureAuditRestoreColumns(db)
 
-  const target = db
-    .prepare("SELECT id, after_json FROM audit_log WHERE id = ? AND entity = 'site_config'")
-    .get(body.auditId) as { id: number; after_json: string } | undefined
+  const row = db
+    .prepare("SELECT id, before_json, after_json FROM audit_log WHERE id = ? AND entity = 'site_config'")
+    .get(body.auditId) as { id: number; before_json: string | null; after_json: string } | undefined
 
-  if (!target) {
+  if (!row) {
     return NextResponse.json({ error: "Registro não encontrado." }, { status: 404 })
   }
 
+  const useBefore = body.target !== "after" && Boolean(row.before_json)
+  const targetJson = useBefore ? (row.before_json as string) : row.after_json
   const now = Math.floor(Date.now() / 1000)
 
   db.prepare(`
@@ -45,13 +47,18 @@ export async function POST(request: NextRequest) {
       value = excluded.value,
       updated_by = excluded.updated_by,
       updated_at = excluded.updated_at
-  `).run(target.after_json, user.email, now)
+  `).run(targetJson, user.email, now)
 
   db.prepare(`
     UPDATE audit_log
     SET restored_at = ?, restored_by = ?
     WHERE id = ?
-  `).run(now, user.email, target.id)
+  `).run(now, user.email, row.id)
 
-  return NextResponse.json({ config: JSON.parse(target.after_json), restored_at: now, restored_by: user.email })
+  return NextResponse.json({
+    config: JSON.parse(targetJson),
+    restored_at: now,
+    restored_by: user.email,
+    restored_target: useBefore ? "before" : "after",
+  })
 }

@@ -3,6 +3,7 @@
 import {
   AlertTriangle,
   ArrowLeft,
+  BarChart3,
   Check,
   ChevronDown,
   ChevronRight,
@@ -42,10 +43,11 @@ import { usePreferences } from "@/components/preferences-provider"
 import { RouteFlowMap } from "@/components/configurar/route-flow-map"
 import { TrainingManualModal } from "@/components/configurar/training-manual"
 import { AuditDiffList, type AuditRow } from "@/components/configurar/audit-diff-viewer"
+import { AnalyticsPanel } from "@/components/configurar/analytics-panel"
 import { validateSiteConfig } from "@/components/configurar/config-validator"
 import { SegmentedControl } from "@/components/ui-kit/segmented-control"
 
-type Tab = "editor" | "pages" | "audit"
+type Tab = "editor" | "pages" | "audit" | "analytics"
 
 const PROJECT_PAGES = [
   { title: "Inicio", route: "/", kind: "publico" },
@@ -461,6 +463,7 @@ export default function ConfigurarPage() {
             ["editor", "Editor", LayoutGrid],
             ["pages", "Todas as páginas", Link2],
             ["audit", "Auditoria", History],
+            ["analytics", "Métricas", BarChart3],
           ] as const).map(([value, label, Icon]) => (
             <button
               key={value}
@@ -537,9 +540,9 @@ export default function ConfigurarPage() {
       </header>
 
       <nav className="flex border-b border-slate-200 bg-white p-2 md:hidden" aria-label="Abas do configurador">
-        {(["editor", "pages", "audit"] as Tab[]).map((value) => (
+        {(["editor", "pages", "audit", "analytics"] as Tab[]).map((value) => (
           <button key={value} type="button" onClick={() => setTab(value)} className={`flex-1 rounded-md py-2 text-xs font-bold ${tab === value ? "bg-slate-100" : "text-slate-500"}`}>
-            {value === "editor" ? "Editor" : value === "pages" ? "Todas as páginas" : "Auditoria"}
+            {value === "editor" ? "Editor" : value === "pages" ? "Todas as páginas" : value === "audit" ? "Auditoria" : "Métricas"}
           </button>
         ))}
       </nav>
@@ -1313,6 +1316,8 @@ export default function ConfigurarPage() {
         />
       )}
 
+      {tab === "analytics" && <AnalyticsPanel />}
+
       {tab === "audit" && (
         <section className="mx-auto max-w-5xl p-4 lg:p-8">
           <div className="flex flex-wrap items-end justify-between gap-4">
@@ -1394,16 +1399,21 @@ export default function ConfigurarPage() {
             rows={audit}
             onRestore={(row) => {
               const dateLabel = new Date(row.created_at * 1000).toLocaleString("pt-BR")
+              const hasBefore = Boolean(row.before_json)
               setPendingDelete({
-                title: `Restaurar versão de ${dateLabel}?`,
-                description: `O sistema voltará exatamente para o estado salvo por ${row.actor_email} nessa data e este registro será marcado com a data da restauração.`,
+                title: hasBefore
+                  ? `Restaurar estado anterior a ${dateLabel}?`
+                  : `Restaurar versão inicial de ${dateLabel}?`,
+                description: hasBefore
+                  ? `O sistema voltará exatamente para o estado original que existia antes da alteração salva por ${row.actor_email}, e este registro será marcado com a data da restauração.`
+                  : `O sistema voltará para a versão inicial salva por ${row.actor_email} nessa data e este registro será marcado com a data da restauração.`,
                 onConfirm: async () => {
                   try {
                     setSaving(true)
                     const res = await fetch("/api/config/restore", {
                       method: "POST",
                       headers: { "Content-Type": "application/json" },
-                      body: JSON.stringify({ auditId: row.id }),
+                      body: JSON.stringify({ auditId: row.id, target: hasBefore ? "before" : "after" }),
                     })
                     if (!res.ok) {
                       setMessage("Erro ao restaurar versão.")

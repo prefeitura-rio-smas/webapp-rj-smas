@@ -693,7 +693,7 @@ function AuditRowCard({
                     onRestore(row)
                   }
                 }}
-                title="Restaurar esta versão"
+                title={row.before_json ? "Restaurar para o estado anterior a esta alteração" : "Restaurar esta versão inicial"}
                 className="inline-flex h-8 items-center gap-1.5 rounded-lg border border-slate-200 bg-white px-2.5 text-[11px] font-bold text-slate-700 hover:border-[#006B99] hover:bg-sky-50 hover:text-[#006B99]"
               >
                 <RotateCcw className="size-3.5" />

@@ -3,7 +3,9 @@
 import { useState } from "react"
 import { createRoot } from "react-dom/client"
 import {
+  AlertTriangle,
   ArrowLeft,
+  BarChart3,
   BookOpen,
   Check,
   ChevronRight,
@@ -199,6 +201,9 @@ function TrainingManualBody({ standalone = false }: { standalone?: boolean }) {
                       <span className="inline-flex items-center gap-1 px-2.5 py-1 text-slate-600">
                         <History className="size-3" /> Auditoria
                       </span>
+                      <span className="inline-flex items-center gap-1 px-2.5 py-1 text-slate-600">
+                        <BarChart3 className="size-3" /> Métricas
+                      </span>
                     </div>
                     <div className="flex items-center gap-1.5">
                       <span className="inline-flex size-8 items-center justify-center rounded-lg border border-slate-200 text-slate-600">
@@ -206,6 +211,9 @@ function TrainingManualBody({ standalone = false }: { standalone?: boolean }) {
                       </span>
                       <span className="inline-flex size-8 items-center justify-center rounded-lg border border-slate-200 text-slate-600">
                         <Moon className="size-3.5" />
+                      </span>
+                      <span className="inline-flex items-center gap-1 rounded-lg border border-amber-300 bg-amber-50 px-2 py-1 text-[10px] font-bold text-amber-800">
+                        <AlertTriangle className="size-3" /> Alertas
                       </span>
                       <span className="inline-flex items-center gap-1 rounded-lg bg-[#13335F] px-2.5 py-1.5 text-[11px] font-bold text-white">
                         <Save className="size-3" /> Salvar
@@ -215,7 +223,8 @@ function TrainingManualBody({ standalone = false }: { standalone?: boolean }) {
                   <ul className="space-y-1.5 text-xs leading-relaxed text-slate-600">
                     <li><strong>Seta (←):</strong> sai do construtor e volta para o portal público.</li>
                     <li><strong>Bolinha verde / amarela:</strong> avisa se tudo já está salvo ou se há edições pendentes.</li>
-                    <li><strong>Editor / Todas as páginas / Auditoria:</strong> alterna entre editar a tela, ver o mapa geral de rotas ou consultar o histórico de quem salvou o quê.</li>
+                    <li><strong>Editor / Todas as páginas / Auditoria / Métricas:</strong> alterna entre editar a tela, ver o mapa geral de rotas, consultar o histórico de alterações ou acompanhar os acessos por painel.</li>
+                    <li><strong>Alertas (amarelo):</strong> aparece quando há links sem destino ou rotas duplicadas, permitindo revisar antes de salvar.</li>
                     <li><strong>Lua / Sol:</strong> ativa o modo noturno no painel e simula como o site fica no escuro.</li>
                     <li><strong>Salvar:</strong> grava tudo no banco de dados. Nada vai para o ar antes de clicar aqui.</li>
                   </ul>
@@ -570,8 +579,9 @@ function TrainingManualBody({ standalone = false }: { standalone?: boolean }) {
                 <ul className="space-y-2 text-xs leading-relaxed text-slate-600">
                   <li><strong>Desfazer:</strong> descarta todas as edições não salvas e volta para a última versão gravada no banco.</li>
                   <li><strong>Salvar:</strong> grava no SQLite (<code className="rounded bg-slate-100 px-1">data/smas.sqlite</code>), sincroniza todas as telas abertas e registra a operação na aba <strong>Auditoria</strong>.</li>
-                  <li><strong>Auditoria completa:</strong> mostra exatamente cada campo alterado (<em>Antes → Depois</em>), permite buscar por texto, filtrar por tipo ou data, <strong>Restaurar</strong> uma versão antiga (marcando a data da restauração no registro) e <strong>Exportar/Importar</strong> backups <code className="rounded bg-slate-100 px-1">.json</code> ou <code className="rounded bg-slate-100 px-1">.sql</code>.</li>
-                  <li><strong>Busca global e Configurações:</strong> no portal público, os usuários contam com a barra <em>Buscar painéis...</em> no topo e o atalho de <em>Configurações</em> no rodapé da barra lateral.</li>
+                  <li><strong>Auditoria completa e Restauração:</strong> mostra exatamente cada campo alterado (<em>Antes → Depois</em>), permite buscar por texto, filtrar por tipo ou data, clicar em <strong>Restaurar</strong> para desfazer a alteração e voltar ao estado original anterior (<em>Antes</em>, marcando a data da restauração no próprio registro sem duplicar histórico) e <strong>Exportar/Importar</strong> backups <code className="rounded bg-slate-100 px-1">.json</code> ou <code className="rounded bg-slate-100 px-1">.sql</code>.</li>
+                  <li><strong>Métricas de acesso:</strong> a aba <strong>Métricas</strong> no topo exibe o total de cliques, gráfico dos últimos 14 dias e o ranking dos painéis mais acessados pelos visitantes (com filtro de 7 dias, 30 dias ou tudo).</li>
+                  <li><strong>Portal público (busca e favoritos):</strong> os visitantes contam com a barra <em>Buscar painéis...</em> no topo, o botão de estrela nos cards para fixar <em>Meus favoritos</em> localmente no navegador (sem login) e o atalho de <em>Configurações</em> no rodapé da barra lateral.</li>
                 </ul>
 
                 <div className="rounded-xl border border-slate-200 bg-white p-4 space-y-2.5">
