@@ -2,9 +2,10 @@
 
 import Link from "next/link"
 import { AnimatePresence, motion } from "framer-motion"
-import { Menu, Moon, Settings, Sun } from "lucide-react"
+import { Menu, Moon, Sun } from "lucide-react"
 import { usePreferences } from "@/components/preferences-provider"
 import { AccessibilityMenu } from "@/components/layout/accessibility-menu"
+import { GlobalSearch } from "@/components/layout/global-search"
 
 interface HeaderProps {
   onOpenMobileNav: () => void
@@ -48,15 +49,8 @@ export function Header({ onOpenMobileNav }: HeaderProps) {
         </Link>
 
         <div className="ml-auto flex items-center gap-2">
+          <GlobalSearch />
           <AccessibilityMenu />
-          <Link
-            href="/configurar"
-            aria-label="Acessar configuração"
-            title="Configurar"
-            className="inline-flex size-11 items-center justify-center rounded-xl border border-border bg-card text-foreground transition-colors hover:bg-accent hover:text-accent-foreground hc:border-2"
-          >
-            <Settings className="size-5" aria-hidden="true" />
-          </Link>
           <button
             type="button"
             onClick={toggleTheme}

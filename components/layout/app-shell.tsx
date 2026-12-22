@@ -2,8 +2,9 @@
 
 import type React from "react"
 import { useEffect, useState } from "react"
+import Link from "next/link"
 import { usePathname } from "next/navigation"
-import { PanelLeftClose, PanelLeftOpen } from "lucide-react"
+import { PanelLeftClose, PanelLeftOpen, Settings } from "lucide-react"
 import { Header } from "@/components/layout/header"
 import { SidebarNav } from "@/components/layout/sidebar-nav"
 import Footer from "@/components/Footer"
@@ -80,7 +81,19 @@ export function AppShell({ children }: { children: React.ReactNode }) {
         >
           <SidebarNav collapsed={collapsed} />
 
-          <div className="border-t border-border p-2">
+          <div className="space-y-1 border-t border-border p-2">
+            <Link
+              href="/configurar"
+              aria-label="Configurações do sistema"
+              title="Configurações"
+              className={cn(
+                "flex min-h-11 w-full items-center rounded-lg px-3 py-2 text-sm font-medium text-muted-foreground transition-colors hover:bg-accent hover:text-accent-foreground",
+                collapsed ? "justify-center px-0" : "gap-3",
+              )}
+            >
+              <Settings className="size-5 shrink-0" aria-hidden="true" />
+              {!collapsed && <span>Configurações</span>}
+            </Link>
             <button
               type="button"
               onClick={toggleCollapsed}
@@ -110,6 +123,16 @@ export function AppShell({ children }: { children: React.ReactNode }) {
               <SheetTitle className="text-base font-semibold text-foreground">Menu</SheetTitle>
             </SheetHeader>
             <SidebarNav onNavigate={() => setMobileOpen(false)} />
+            <div className="border-t border-border p-2">
+              <Link
+                href="/configurar"
+                onClick={() => setMobileOpen(false)}
+                className="flex min-h-11 w-full items-center gap-3 rounded-lg px-3 py-2 text-sm font-medium text-muted-foreground transition-colors hover:bg-accent hover:text-accent-foreground"
+              >
+                <Settings className="size-5 shrink-0" aria-hidden="true" />
+                <span>Configurações</span>
+              </Link>
+            </div>
           </SheetContent>
         </Sheet>
 
