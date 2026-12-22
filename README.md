@@ -42,14 +42,15 @@ As funcionalidades estão estruturadas em **quatro áreas principais**:
 
 | Camada | Tecnologia / Pacote | Versão | Uso no Projeto |
 | :--- | :--- | :--- | :--- |
-| **Framework** | `next` (App Router) | `15.2.4` | Roteamento baseado em arquivos e exportação estática (`output: 'export'`) |
+| **Framework** | `next` (App Router) | `15.2.4` | Roteamento baseado em arquivos e API routes autenticadas |
+| **Autenticação** | Google Identity Services + `google-auth-library` | — | Validação segura do ID token no servidor |
+| **Sessões** | `better-sqlite3` | `^13.2.0` | Usuários e hash das sessões em SQLite WAL |
 | **UI Runtime** | `react` / `react-dom` | `^19` | Server Components por padrão e Client Components para interatividade |
 | **Linguagem** | `typescript` | `^5` | Tipagem estrita (`strict: true`) com alias `@/*` |
 | **Estilização** | `tailwindcss` + `tailwindcss-animate` | `^3.4.17` / `^1.0.7` | Design tokens via variáveis CSS RGB e variante customizada `hc:` |
 | **Primitivos a11y** | `@radix-ui/react-dialog`, `react-popover`, `react-switch`, `react-accordion` | Radix UI | Gaveta mobile (`Sheet`), menu de acessibilidade (`Popover`), interruptores (`Switch`) |
 | **Ícones** | `lucide-react` | `^0.454.0` | Iconografia semântica consistente com `aria-hidden="true"` |
 | **Utilitários CSS** | `class-variance-authority`, `clsx`, `tailwind-merge` | `^0.7.1` / `^2.1.1` / `^2.5.5` | Composição de classes via `cn()` em `lib/utils.ts` |
-| **Hospedagem** | Firebase Hosting (`out/`) | — | Publicação estática via GitHub Actions (`firebase-deploy.yml`) |
 
 > **Observação sobre fontes:** O projeto utiliza uma pilha de fontes de sistema (`ui-sans-serif, system-ui, -apple-system, "Segoe UI", Roboto, "Helvetica Neue", Arial, "Noto Sans", sans-serif`) configurada em `tailwind.config.ts`, eliminando dependência de CDNs externas em tempo de build.
 
@@ -270,9 +271,23 @@ yarn dev
 # 3. Verificar tipagem TypeScript sem emitir arquivos
 npx tsc --noEmit
 
-# 4. Gerar build de produção e exportação estática em out/
+# 4. Gerar build de produção
 yarn build
 ```
+
+### Login com Google e SQLite
+
+Configure as variáveis locais a partir de `.env.example`:
+
+```env
+GOOGLE_CLIENT_ID=seu-client-id.apps.googleusercontent.com
+NEXT_PUBLIC_GOOGLE_CLIENT_ID=seu-client-id.apps.googleusercontent.com
+SMAS_BOOTSTRAP_ADMIN=email@prefeitura.rio
+SMAS_SQLITE_PATH=./data/smas.sqlite
+SMAS_CONFIG_EMAILS=gdados.smas@prefeitura.rio
+```
+
+O `GOOGLE_CLIENT_ID` valida o token no backend; o mesmo valor é usado pelo botão Google no navegador. Apenas contas `@prefeitura.rio` são aceitas. O banco SQLite é criado automaticamente em `data/smas.sqlite`.
 
 > **Importante:** O comando `yarn build` e o servidor `yarn dev` compartilham a pasta `.next/`. Caso o `yarn dev` esteja em execução, encerre-o antes de rodar `yarn build` para evitar conflitos de cache de tipos em `.next/types`.
 
