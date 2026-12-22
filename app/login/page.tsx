@@ -1,6 +1,8 @@
 "use client"
 
 import { useEffect, useRef, useState } from "react"
+import { motion } from "framer-motion"
+import { LIQUID_SPRING } from "@/components/motion/primitives"
 
 declare global {
   interface Window {
@@ -23,7 +25,7 @@ export default function LoginPage() {
   useEffect(() => {
     const clientId = process.env.NEXT_PUBLIC_GOOGLE_CLIENT_ID
     if (!clientId) {
-      setError("O login institucional ainda nao esta configurado neste ambiente.")
+      setError("O login institucional ainda não está configurado neste ambiente.")
       setLoading(false)
       return
     }
@@ -76,25 +78,30 @@ export default function LoginPage() {
     script.async = true
     script.onload = initialize
     script.onerror = () => {
-      setError("Nao foi possivel carregar o login do Google.")
+      setError("Não foi possível carregar o login do Google.")
       setLoading(false)
     }
     document.head.appendChild(script)
   }, [])
 
   return (
-    <main className="flex min-h-[70vh] items-center justify-center px-4">
-      <section className="w-full max-w-md rounded-2xl border border-border bg-card p-8 shadow-sm">
+    <main className="ambient-canvas flex min-h-screen items-center justify-center px-4">
+      <motion.section
+        initial={{ opacity: 0, y: 14, scale: 0.98 }}
+        animate={{ opacity: 1, y: 0, scale: 1 }}
+        transition={LIQUID_SPRING}
+        className="w-full max-w-md rounded-2xl border border-border bg-card/95 p-8 shadow-xl backdrop-blur-xl hc:border-2 hc:bg-card"
+      >
         <img src="/logo-prefeitura.png" alt="Prefeitura do Rio de Janeiro" className="h-10 dark:hidden" />
         <img src="/logo-prefeitura-escuro.png" alt="Prefeitura do Rio de Janeiro" className="hidden h-10 dark:block" />
-        <h1 className="mt-8 text-2xl font-bold text-foreground">Acesso a Configuracoes</h1>
+        <h1 className="mt-8 text-2xl font-bold text-foreground">Acesso a Configurações</h1>
         <p className="mt-2 text-sm text-muted-foreground">
           Entre com sua conta Google autorizada da Prefeitura do Rio.
         </p>
         {error && (
           <div role="alert" className="mt-5 rounded-lg border border-destructive/40 bg-destructive/10 px-4 py-3 text-sm text-destructive">
             {error}
-            {error.includes("nao esta configurado") && (
+            {error.includes("não está configurado") && (
               <div className="mt-3 text-foreground">
                 <p>Configure um OAuth 2.0 Client ID do Google:</p>
                 <ol className="mt-2 list-decimal space-y-1 pl-5">
@@ -125,9 +132,9 @@ NEXT_PUBLIC_GOOGLE_CLIENT_ID=SEU_CLIENT_ID.apps.googleusercontent.com`}
         )}
         <div ref={buttonRef} className="mt-4 flex min-h-11 items-center justify-center" />
         <p className="mt-6 text-xs text-muted-foreground">
-          Somente a conta gdados.smas@prefeitura.rio pode acessar as configuracoes.
+          Somente a conta gdados.smas@prefeitura.rio pode acessar as configurações.
         </p>
-      </section>
+      </motion.section>
     </main>
   )
 }

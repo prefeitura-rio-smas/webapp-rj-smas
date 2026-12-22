@@ -7,6 +7,7 @@ import { PanelLeftClose, PanelLeftOpen } from "lucide-react"
 import { Header } from "@/components/layout/header"
 import { SidebarNav } from "@/components/layout/sidebar-nav"
 import Footer from "@/components/Footer"
+import { PageTransition } from "@/components/motion/primitives"
 import { Sheet, SheetContent, SheetHeader, SheetTitle } from "@/components/ui/sheet"
 import { cn } from "@/lib/utils"
 
@@ -59,7 +60,7 @@ export function AppShell({ children }: { children: React.ReactNode }) {
   }
 
   return (
-    <div className="flex min-h-screen flex-col bg-background text-foreground">
+    <div className="ambient-canvas flex min-h-screen flex-col bg-background text-foreground">
       <a
         href="#conteudo"
         className="sr-only focus:not-sr-only focus:fixed focus:left-4 focus:top-4 focus:z-[100] focus:rounded-lg focus:bg-primary focus:px-4 focus:py-2 focus:text-primary-foreground focus:font-semibold"
@@ -73,7 +74,7 @@ export function AppShell({ children }: { children: React.ReactNode }) {
         <aside
           aria-label="Navegação principal"
           className={cn(
-            "hidden lg:flex sticky top-16 h-[calc(100dvh-4rem)] shrink-0 flex-col border-r border-border bg-card transition-[width] duration-200 hc:border-r-2",
+            "hidden lg:flex sticky top-16 h-[calc(100dvh-4rem)] shrink-0 flex-col border-r border-border bg-card/85 backdrop-blur-xl transition-[width] duration-300 ease-out hc:border-r-2 hc:bg-card",
             collapsed ? "w-[4.5rem]" : "w-72",
           )}
         >
@@ -114,7 +115,7 @@ export function AppShell({ children }: { children: React.ReactNode }) {
 
         <main id="conteudo" tabIndex={-1} className="min-w-0 flex-1 focus:outline-none">
           <div className="mx-auto w-full max-w-7xl px-4 py-8 sm:px-6 lg:px-10 lg:py-10">
-            {children}
+            <PageTransition>{children}</PageTransition>
           </div>
         </main>
       </div>

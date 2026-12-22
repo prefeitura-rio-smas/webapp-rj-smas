@@ -2,6 +2,7 @@ import type React from "react"
 import type { Metadata, Viewport } from "next"
 import { PreferencesProvider } from "@/components/preferences-provider"
 import { AppShell } from "@/components/layout/app-shell"
+import { MotionProvider } from "@/components/motion/primitives"
 import { SiteConfigProvider } from "@/components/site-config-provider"
 import "./globals.css"
 
@@ -30,11 +31,13 @@ export default function RootLayout({ children }: { children: React.ReactNode }) 
         <script dangerouslySetInnerHTML={{ __html: PREFS_INIT_SCRIPT }} />
       </head>
       <body className="min-h-screen bg-background text-foreground font-sans">
-        <PreferencesProvider>
-          <SiteConfigProvider>
-            <AppShell>{children}</AppShell>
-          </SiteConfigProvider>
-        </PreferencesProvider>
+        <MotionProvider>
+          <PreferencesProvider>
+            <SiteConfigProvider>
+              <AppShell>{children}</AppShell>
+            </SiteConfigProvider>
+          </PreferencesProvider>
+        </MotionProvider>
       </body>
     </html>
   )

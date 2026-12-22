@@ -1,6 +1,7 @@
 "use client"
 
 import Link from "next/link"
+import { AnimatePresence, motion } from "framer-motion"
 import { Menu, Moon, Settings, Sun } from "lucide-react"
 import { usePreferences } from "@/components/preferences-provider"
 import { AccessibilityMenu } from "@/components/layout/accessibility-menu"
@@ -14,7 +15,7 @@ export function Header({ onOpenMobileNav }: HeaderProps) {
   const isDark = theme === "dark"
 
   return (
-    <header className="sticky top-0 z-40 h-16 border-b border-border bg-card/95 backdrop-blur supports-[backdrop-filter]:bg-card/80 hc:border-b-2">
+    <header className="liquid-glass sticky top-0 z-40 h-16 border-b border-border/80 bg-card/80 hc:border-b-2 hc:bg-card">
       <div className="flex h-full items-center gap-3 px-4 sm:px-6">
         <button
           type="button"
@@ -64,9 +65,31 @@ export function Header({ onOpenMobileNav }: HeaderProps) {
             className="inline-flex size-11 items-center justify-center rounded-xl border border-border bg-card text-foreground transition-colors hover:bg-accent hover:text-accent-foreground hc:border-2"
           >
             {isDark ? (
-              <Sun className="size-5" aria-hidden="true" />
+              <AnimatePresence mode="wait" initial={false}>
+                <motion.span
+                  key="sun"
+                  initial={{ rotate: -60, scale: 0.6, opacity: 0 }}
+                  animate={{ rotate: 0, scale: 1, opacity: 1 }}
+                  exit={{ rotate: 60, scale: 0.6, opacity: 0 }}
+                  transition={{ duration: 0.18 }}
+                  className="inline-flex"
+                >
+                  <Sun className="size-5" aria-hidden="true" />
+                </motion.span>
+              </AnimatePresence>
             ) : (
-              <Moon className="size-5" aria-hidden="true" />
+              <AnimatePresence mode="wait" initial={false}>
+                <motion.span
+                  key="moon"
+                  initial={{ rotate: 60, scale: 0.6, opacity: 0 }}
+                  animate={{ rotate: 0, scale: 1, opacity: 1 }}
+                  exit={{ rotate: -60, scale: 0.6, opacity: 0 }}
+                  transition={{ duration: 0.18 }}
+                  className="inline-flex"
+                >
+                  <Moon className="size-5" aria-hidden="true" />
+                </motion.span>
+              </AnimatePresence>
             )}
           </button>
         </div>
