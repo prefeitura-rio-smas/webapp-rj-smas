@@ -42,6 +42,7 @@ import { usePreferences } from "@/components/preferences-provider"
 import { RouteFlowMap } from "@/components/configurar/route-flow-map"
 import { TrainingManualModal } from "@/components/configurar/training-manual"
 import { AuditDiffList, type AuditRow } from "@/components/configurar/audit-diff-viewer"
+import { validateSiteConfig } from "@/components/configurar/config-validator"
 import { SegmentedControl } from "@/components/ui-kit/segmented-control"
 
 type Tab = "editor" | "pages" | "audit"
@@ -99,6 +100,7 @@ export default function ConfigurarPage() {
   const [draggedPageItemIndex, setDraggedPageItemIndex] = useState<number | null>(null)
   const [editingPageRoute, setEditingPageRoute] = useState<string | null>(null)
   const [manualOpen, setManualOpen] = useState(false)
+  const [issuesModal, setIssuesModal] = useState<"inspect" | "confirm-save" | null>(null)
   const [previewFilters, setPreviewFilters] = useState<Record<string, string>>({})
   const [pendingDelete, setPendingDelete] = useState<{
     title: string
@@ -392,6 +394,8 @@ export default function ConfigurarPage() {
     return Boolean(config && baseline && JSON.stringify(config) !== JSON.stringify(baseline))
   }, [config, baseline])
 
+  const configIssues = useMemo(() => (config ? validateSiteConfig(config) : []), [config])
+
   if (!authorized || !config) {
     return (
       <main className="configurar-shell flex min-h-screen items-center justify-center bg-[#f4f7fb]">
@@ -498,6 +502,17 @@ export default function ConfigurarPage() {
           >
             {theme === "dark" ? <Sun className="size-4" /> : <Moon className="size-4" />}
           </button>
+          {configIssues.length > 0 && (
+            <button
+              type="button"
+              onClick={() => setIssuesModal("inspect")}
+              title="Ver alertas de links e rotas"
+              className="inline-flex min-h-10 items-center gap-1.5 rounded-lg border border-amber-300 bg-amber-50 px-3 text-xs font-bold text-amber-800 hover:bg-amber-100 dark:border-amber-700/70 dark:bg-amber-950/40 dark:text-amber-300"
+            >
+              <AlertTriangle className="size-3.5 shrink-0" />
+              <span className="hidden sm:inline">{configIssues.length} alerta{configIssues.length > 1 ? "s" : ""}</span>
+            </button>
+          )}
           {dirty && (
             <button type="button" onClick={resetAll} className="hidden min-h-10 items-center gap-2 rounded-lg px-3 text-sm font-semibold text-slate-600 hover:bg-slate-100 sm:inline-flex">
               <RotateCcw className="size-4" />
@@ -506,7 +521,13 @@ export default function ConfigurarPage() {
           )}
           <button
             type="button"
-            onClick={save}
+            onClick={() => {
+              if (configIssues.length > 0) {
+                setIssuesModal("confirm-save")
+              } else {
+                save()
+              }
+            }}
             disabled={saving || !dirty}
             className="inline-flex min-h-10 items-center gap-2 rounded-lg bg-[#13335F] px-4 text-sm font-bold text-white disabled:cursor-not-allowed disabled:opacity-50"
           >
@@ -1418,6 +1439,88 @@ export default function ConfigurarPage() {
       )}
 
       <TrainingManualModal open={manualOpen} onClose={() => setManualOpen(false)} />
+
+      {issuesModal && (
+        <div
+          className="fixed inset-0 z-[115] flex items-center justify-center bg-slate-950/45 p-4 backdrop-blur-sm"
+          role="dialog"
+          aria-modal="true"
+          aria-label="Validador de integridade"
+        >
+          <button type="button" className="absolute inset-0 cursor-default" aria-label="Fechar alertas" onClick={() => setIssuesModal(null)} />
+          <div className="relative z-10 flex max-h-[80vh] w-full max-w-xl flex-col overflow-hidden rounded-2xl border border-slate-200 bg-white shadow-2xl">
+            <header className="flex shrink-0 items-center justify-between border-b border-slate-200 px-5 py-4">
+              <div className="flex items-center gap-2.5">
+                <span className="flex size-9 items-center justify-center rounded-xl bg-amber-50 text-amber-600 dark:bg-amber-950/50 dark:text-amber-300">
+                  <AlertTriangle className="size-5" />
+                </span>
+                <div>
+                  <h2 className="text-base font-bold text-slate-950">
+                    {configIssues.length} alerta{configIssues.length > 1 ? "s" : ""} encontrado{configIssues.length > 1 ? "s" : ""}
+                  </h2>
+                  <p className="text-xs text-slate-500">Itens sem link ou rotas não configuradas antes de publicar.</p>
+                </div>
+              </div>
+              <button
+                type="button"
+                onClick={() => setIssuesModal(null)}
+                aria-label="Fechar"
+                className="flex size-9 items-center justify-center rounded-lg border border-slate-200 text-slate-500 hover:bg-slate-50"
+              >
+                <X className="size-4" />
+              </button>
+            </header>
+
+            <div className="flex-1 space-y-2 overflow-y-auto p-4">
+              {configIssues.map((issue) => (
+                <div
+                  key={issue.id}
+                  className="flex items-center justify-between gap-3 rounded-xl border border-slate-200 bg-slate-50/70 px-3.5 py-2.5 text-xs"
+                >
+                  <div className="min-w-0">
+                    <p className="font-bold text-slate-800">{issue.scope}</p>
+                    <p className="mt-0.5 text-slate-600">{issue.message}</p>
+                  </div>
+                  <button
+                    type="button"
+                    onClick={() => {
+                      setSelectedPage(issue.route)
+                      setEditingPageRoute(issue.route)
+                      setTab("editor")
+                      setIssuesModal(null)
+                    }}
+                    className="shrink-0 rounded-lg border border-slate-200 bg-white px-2.5 py-1.5 text-[11px] font-bold text-[#006B99] hover:bg-sky-50"
+                  >
+                    Ir para tela
+                  </button>
+                </div>
+              ))}
+            </div>
+
+            <footer className="flex shrink-0 justify-end gap-2 border-t border-slate-200 px-5 py-3.5">
+              <button
+                type="button"
+                onClick={() => setIssuesModal(null)}
+                className="min-h-9 rounded-lg border border-slate-200 px-4 text-xs font-bold text-slate-700 hover:bg-slate-50"
+              >
+                Revisar alertas
+              </button>
+              {issuesModal === "confirm-save" && (
+                <button
+                  type="button"
+                  onClick={() => {
+                    setIssuesModal(null)
+                    save()
+                  }}
+                  className="min-h-9 rounded-lg bg-[#13335F] px-4 text-xs font-bold text-white hover:opacity-90"
+                >
+                  Salvar mesmo assim
+                </button>
+              )}
+            </footer>
+          </div>
+        </div>
+      )}
 
       <AnimatePresence>
         {pendingDelete && (
