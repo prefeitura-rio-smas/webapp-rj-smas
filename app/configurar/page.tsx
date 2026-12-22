@@ -37,15 +37,10 @@ import { useSiteConfig } from "@/components/site-config-provider"
 import { usePreferences } from "@/components/preferences-provider"
 import { RouteFlowMap } from "@/components/configurar/route-flow-map"
 import { TrainingManualModal } from "@/components/configurar/training-manual"
+import { AuditDiffList, type AuditRow } from "@/components/configurar/audit-diff-viewer"
 import { SegmentedControl } from "@/components/ui-kit/segmented-control"
 
 type Tab = "editor" | "pages" | "audit"
-type AuditRow = {
-  id: number
-  actor_email: string
-  action: string
-  created_at: number
-}
 
 const PROJECT_PAGES = [
   { title: "Inicio", route: "/", kind: "publico" },
@@ -1267,20 +1262,8 @@ export default function ConfigurarPage() {
       {tab === "audit" && (
         <section className="mx-auto max-w-5xl p-4 lg:p-8">
           <h2 className="text-xl font-bold">Histórico de configurações</h2>
-          <p className="mt-1 text-sm text-slate-500">Registro de antes e depois de cada alteração salva.</p>
-          <div className="mt-5 overflow-hidden rounded-xl border border-slate-200 bg-white">
-            {audit.length === 0 ? (
-              <p className="p-6 text-sm text-slate-500">Nenhuma alteração registrada.</p>
-            ) : audit.map((row) => (
-              <div key={row.id} className="flex items-center justify-between border-b border-slate-100 px-5 py-4 last:border-0">
-                <div>
-                  <p className="text-sm font-bold">{row.actor_email}</p>
-                  <p className="text-xs text-slate-500">Configuração do sistema atualizada</p>
-                </div>
-                <time className="text-xs text-slate-500">{new Date(row.created_at * 1000).toLocaleString("pt-BR")}</time>
-              </div>
-            ))}
-          </div>
+          <p className="mt-1 text-sm text-slate-500">Registro detalhado de cada campo alterado antes e depois de salvar.</p>
+          <AuditDiffList rows={audit} />
         </section>
       )}
 
