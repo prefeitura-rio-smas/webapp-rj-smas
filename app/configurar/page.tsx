@@ -5,9 +5,12 @@ import {
   Check,
   ChevronDown,
   ChevronRight,
+  Copy,
   Edit3,
   ExternalLink,
+  GitBranch,
   GripVertical,
+  HelpCircle,
   History,
   LayoutGrid,
   Link2,
@@ -26,10 +29,15 @@ import {
 } from "lucide-react"
 import Link from "next/link"
 import { useEffect, useMemo, useState, type PointerEvent as ReactPointerEvent } from "react"
+import { AnimatePresence, LayoutGroup, motion } from "framer-motion"
 import { getIcon } from "@/lib/icon-map"
+import { LIQUID_EASE, LIQUID_SPRING } from "@/components/motion/primitives"
 import { ICON_OPTIONS, ORIGINAL_THEME, type ConfigPage, type ConfigSection, type Partition, type SiteConfig } from "@/lib/site-config"
 import { useSiteConfig } from "@/components/site-config-provider"
 import { usePreferences } from "@/components/preferences-provider"
+import { RouteFlowMap } from "@/components/configurar/route-flow-map"
+import { TrainingManualModal } from "@/components/configurar/training-manual"
+import { SegmentedControl } from "@/components/ui-kit/segmented-control"
 
 type Tab = "editor" | "pages" | "audit"
 type AuditRow = {
@@ -59,7 +67,7 @@ const PROJECT_PAGES = [
   { title: "1a Edicao Boletim Tecnico", route: "https://drive.google.com/file/d/1jpae1Az5tLwIdVXZoTR_o3ydF1PVYggr/view", kind: "externo" },
   { title: "2a Edicao Boletim Tecnico", route: "https://drive.google.com/file/d/1ED0DnH9g_Kc7r0tUREbYHHeXUmlSMEVC/view", kind: "externo" },
   { title: "Login", route: "/login", kind: "privado" },
-  { title: "Configuracoes", route: "/configurar", kind: "privado" },
+  { title: "Configurações", route: "/configurar", kind: "privado" },
 ]
 
 export default function ConfigurarPage() {
@@ -85,6 +93,8 @@ export default function ConfigurarPage() {
   const [draggedItem, setDraggedItem] = useState<{ sectionIndex?: number; itemIndex?: number } | null>(null)
   const [draggedPageItemIndex, setDraggedPageItemIndex] = useState<number | null>(null)
   const [editingPageRoute, setEditingPageRoute] = useState<string | null>(null)
+  const [manualOpen, setManualOpen] = useState(false)
+  const [previewFilters, setPreviewFilters] = useState<Record<string, string>>({})
   const [pendingDelete, setPendingDelete] = useState<{
     title: string
     description: string
@@ -138,13 +148,13 @@ export default function ConfigurarPage() {
       body: JSON.stringify(config),
     })
     if (!response.ok) {
-      setMessage("Nao foi possivel salvar a configuracao.")
+      setMessage("Não foi possível salvar a configuração.")
     } else {
       const savedConfig = await response.json() as SiteConfig
       setConfig(savedConfig)
       setBaseline(JSON.parse(JSON.stringify(savedConfig)))
       syncConfig(savedConfig)
-      setMessage("Configuracao salva e registrada no historico.")
+      setMessage("Configuração salva e registrada no histórico.")
       const auditResponse = await fetch("/api/config/audit", { cache: "no-store" })
       if (auditResponse.ok) setAudit(await auditResponse.json())
     }
@@ -330,6 +340,49 @@ export default function ConfigurarPage() {
     }
   }
 
+  const duplicateItem = (itemIndex: number) => {
+    if (!config) return
+    const counter = Date.now()
+    const configuredPage = config.pages?.find((page) => page.route === selectedPage)
+    if (configuredPage) {
+      const source = configuredPage.items[itemIndex]
+      if (!source) return
+      const cloned = {
+        ...source,
+        id: `item-${counter}`,
+        title: `${source.title} (cópia)`,
+      }
+      const nextItems = [...configuredPage.items]
+      nextItems.splice(itemIndex + 1, 0, cloned)
+      const pages = (config.pages ?? []).map((page) =>
+        page.route === selectedPage ? { ...page, items: nextItems } : page,
+      )
+      setConfig({ ...config, pages })
+      setSelectedLinkIndex(itemIndex + 1)
+      setEditingPageRoute(selectedPage)
+      setActiveModal("item")
+      return
+    }
+
+    const sections = [...config.sections]
+    const section = sections[selectedSection]
+    if (!section) return
+    const source = section.items[itemIndex]
+    if (!source) return
+    const cloned = {
+      ...source,
+      id: `item-${counter}`,
+      title: `${source.title} (cópia)`,
+    }
+    const nextItems = [...section.items]
+    nextItems.splice(itemIndex + 1, 0, cloned)
+    sections[selectedSection] = { ...section, items: nextItems }
+    setConfig({ ...config, sections })
+    setSelectedLinkIndex(itemIndex + 1)
+    setEditingPageRoute(selectedPage)
+    setActiveModal("item")
+  }
+
   const dirty = useMemo(() => {
     return Boolean(config && baseline && JSON.stringify(config) !== JSON.stringify(baseline))
   }, [config, baseline])
@@ -376,18 +429,21 @@ export default function ConfigurarPage() {
 
   return (
     <main className="configurar-shell min-h-screen bg-[#eef2f7] text-slate-950">
-      <header className="sticky top-0 z-40 flex h-16 items-center justify-between border-b border-slate-200 bg-white px-4 lg:px-6">
+      <header className="liquid-glass sticky top-0 z-40 flex h-16 items-center justify-between border-b border-slate-200/80 bg-white/85 px-4 lg:px-6">
         <div className="flex items-center gap-3">
           <Link
             href="/"
             aria-label="Voltar ao sistema"
-            className="inline-flex size-10 items-center justify-center rounded-lg border border-slate-200 bg-white text-slate-700 hover:bg-slate-50"
+            className="inline-flex size-10 items-center justify-center rounded-xl border border-slate-200 bg-white text-slate-700 transition-colors hover:bg-slate-50"
           >
             <ArrowLeft className="size-5" />
           </Link>
           <div>
             <h1 className="text-base font-bold leading-tight">Construtor de interface</h1>
-            <p className="text-xs text-slate-500">{dirty ? "Alteracoes nao salvas" : "Todas as alteracoes salvas"}</p>
+            <p className="flex items-center gap-1.5 text-xs text-slate-500">
+              <span className={`size-2 rounded-full ${dirty ? "animate-pulse bg-amber-500" : "bg-emerald-500"}`} aria-hidden="true" />
+              {dirty ? "Alterações não salvas" : "Todas as alterações salvas"}
+            </p>
           </div>
         </div>
 
@@ -401,15 +457,32 @@ export default function ConfigurarPage() {
               key={value}
               type="button"
               onClick={() => setTab(value)}
-              className={`inline-flex min-h-9 items-center gap-2 rounded-md px-3 text-sm font-semibold ${tab === value ? "bg-white text-slate-950 shadow-sm" : "text-slate-500"}`}
+              className={`relative inline-flex min-h-9 items-center gap-2 rounded-md px-3 text-sm font-semibold transition-colors ${tab === value ? "text-slate-950" : "text-slate-500 hover:text-slate-800"}`}
             >
-              <Icon className="size-4" />
-              {label}
+              {tab === value && (
+                <motion.span
+                  layoutId="configurar-tab-pill"
+                  transition={LIQUID_SPRING}
+                  aria-hidden="true"
+                  className="absolute inset-0 rounded-md bg-white shadow-sm"
+                />
+              )}
+              <Icon className="relative z-10 size-4" />
+              <span className="relative z-10">{label}</span>
             </button>
           ))}
         </nav>
 
         <div className="flex items-center gap-2">
+          <button
+            type="button"
+            onClick={() => setManualOpen(true)}
+            aria-label="Abrir manual de treinamento"
+            title="Manual de treinamento"
+            className="inline-flex size-10 items-center justify-center rounded-lg border border-slate-200 bg-white text-slate-700 hover:border-[#006B99] hover:bg-sky-50 hover:text-[#006B99]"
+          >
+            <HelpCircle className="size-4" />
+          </button>
           <button
             type="button"
             onClick={toggleTheme}
@@ -445,11 +518,19 @@ export default function ConfigurarPage() {
         ))}
       </nav>
 
-      {message && (
-        <div className="mx-4 mt-3 flex items-center gap-2 rounded-lg border border-emerald-200 bg-emerald-50 px-3 py-2 text-sm text-emerald-800 lg:mx-6">
-          <Check className="size-4" /> {message}
-        </div>
-      )}
+      <AnimatePresence>
+        {message && (
+          <motion.div
+            initial={{ opacity: 0, y: -8 }}
+            animate={{ opacity: 1, y: 0 }}
+            exit={{ opacity: 0, y: -8 }}
+            transition={{ duration: 0.2, ease: LIQUID_EASE }}
+            className="mx-4 mt-3 flex items-center gap-2 rounded-lg border border-emerald-200 bg-emerald-50 px-3 py-2 text-sm text-emerald-800 lg:mx-6"
+          >
+            <Check className="size-4" /> {message}
+          </motion.div>
+        )}
+      </AnimatePresence>
 
       {tab === "editor" && (
         <div className={`grid min-h-[calc(100vh-4rem)] grid-cols-1 ${appearanceCollapsed ? "xl:grid-cols-[56px_minmax(0,1fr)_380px]" : "xl:grid-cols-[272px_minmax(0,1fr)_380px]"}`}>
@@ -457,14 +538,14 @@ export default function ConfigurarPage() {
             <div className="flex items-center justify-between">
               {!appearanceCollapsed && (
                 <h2 className="flex items-center gap-2 text-xs font-bold uppercase tracking-wider text-slate-500">
-                  <SlidersHorizontal className="size-4" /> Aparencia
+                  <SlidersHorizontal className="size-4" /> Aparência
                 </h2>
               )}
               <button
                 type="button"
                 onClick={() => setAppearanceCollapsed((value) => !value)}
-                title={appearanceCollapsed ? "Expandir aparencia" : "Retrair aparencia"}
-                aria-label={appearanceCollapsed ? "Expandir aparencia" : "Retrair aparencia"}
+                title={appearanceCollapsed ? "Expandir aparência" : "Retrair aparência"}
+                aria-label={appearanceCollapsed ? "Expandir aparência" : "Retrair aparência"}
                 className="flex size-9 items-center justify-center rounded-lg border border-slate-200 text-slate-500 hover:bg-slate-50"
               >
                 {appearanceCollapsed ? <PanelLeftOpen className="size-4" /> : <PanelLeftClose className="size-4" />}
@@ -565,10 +646,10 @@ export default function ConfigurarPage() {
             )}
           </aside>
 
-          <section className="min-w-0 bg-[#e7edf5] p-3 lg:p-5">
+          <section className="min-w-0 bg-[#e7edf5] p-3 [background-image:radial-gradient(rgba(19,51,95,0.08)_1px,transparent_1px)] [background-size:18px_18px] lg:p-5">
             <div className="mb-3 flex items-center justify-between">
               <div>
-                <p className="text-xs font-bold uppercase tracking-wider text-slate-500">Visualizacao</p>
+                <p className="text-xs font-bold uppercase tracking-wider text-slate-500">Visualização</p>
                 <select
                   value={selectedPage}
                   onChange={(event) => {
@@ -597,20 +678,35 @@ export default function ConfigurarPage() {
               <div className="flex items-center gap-2">
                 <div className="flex rounded-lg border border-slate-200 bg-white p-1">
                   {(["desktop", "tablet", "mobile"] as const).map((value) => (
-                    <button key={value} type="button" onClick={() => setDevice(value)} className={`rounded-md px-2 py-1 text-xs font-bold ${device === value ? "bg-slate-100 text-slate-900" : "text-slate-400"}`}>
-                      {value === "desktop" ? "Desktop" : value === "tablet" ? "Tablet" : "Mobile"}
+                    <button
+                      key={value}
+                      type="button"
+                      onClick={() => setDevice(value)}
+                      className={`relative rounded-md px-2.5 py-1 text-xs font-bold transition-colors ${device === value ? "text-slate-900" : "text-slate-400 hover:text-slate-700"}`}
+                    >
+                      {device === value && (
+                        <motion.span
+                          layoutId="configurar-device-pill"
+                          transition={LIQUID_SPRING}
+                          aria-hidden="true"
+                          className="absolute inset-0 rounded-md bg-slate-100"
+                        />
+                      )}
+                      <span className="relative z-10">
+                        {value === "desktop" ? "Desktop" : value === "tablet" ? "Tablet" : "Mobile"}
+                      </span>
                     </button>
                   ))}
                 </div>
               </div>
             </div>
 
-            <div className="relative mx-auto overflow-visible rounded-xl border border-slate-300 bg-white shadow-xl" style={{ width: previewWidth, maxWidth: "100%", aspectRatio: previewAspect }}>
+            <div className="relative mx-auto overflow-visible rounded-xl border border-slate-300 bg-white shadow-xl transition-[width] duration-300 ease-out" style={{ width: previewWidth, maxWidth: "100%", aspectRatio: previewAspect }}>
               <button
                 type="button"
                 onPointerDown={startPreviewResize}
-                title="Arrastar na diagonal para redimensionar mantendo proporcao"
-                aria-label="Redimensionar visualizacao"
+                title="Arrastar na diagonal para redimensionar mantendo proporção"
+                aria-label="Redimensionar visualização"
                 className="absolute -bottom-2 -right-2 z-30 flex size-5 cursor-nwse-resize items-center justify-center rounded-full border-2 border-white bg-[#006B99] shadow"
               >
                 <span className="block size-1.5 border-b border-r border-white" />
@@ -624,13 +720,27 @@ export default function ConfigurarPage() {
                 </div>
               </div>
               <div className="h-[calc(100%-2rem)] overflow-auto rounded-b-xl bg-background p-4 sm:p-6">
+                <LayoutGroup>
                 {selectedPage === "/" ? (
                   <>
-                    <div className="rounded-3xl bg-primary p-5 text-primary-foreground sm:p-7">
-                      <p className="text-[10px] font-bold uppercase tracking-wider text-primary-foreground/80">Secretaria Municipal de Assistencia Social</p>
-                      <h2 className="mt-2 text-xl font-bold sm:text-2xl">Sistema Integrado SMAS-Rio</h2>
+                    <div className="relative overflow-hidden rounded-3xl bg-gradient-to-br from-[#0E2444] via-[#13335F] to-[#0B4F78] p-5 text-white shadow-md sm:p-7">
+                      <div aria-hidden="true" className="pointer-events-none absolute inset-0 opacity-20 [background-image:radial-gradient(rgba(255,255,255,0.35)_1px,transparent_1px)] [background-size:18px_18px]" />
+                      <p className="relative text-[10px] font-bold uppercase tracking-wider text-white/80">Secretaria Municipal de Assistência Social</p>
+                      <h2 className="relative mt-2 text-xl font-bold sm:text-2xl">Sistema Integrado SMAS-Rio</h2>
                     </div>
-                    {getEditorPartitions(config, "/", selectedSection).map((partition) => (
+                    {getEditorPartitions(config, "/", selectedSection).map((partition) => {
+                      const filterOptions = partition.filterOptions?.filter((opt) => opt.trim().length > 0) ?? []
+                      const hasFilter = filterOptions.length > 0
+                      const filterKey = `home:${partition.id}`
+                      const activeFilter = hasFilter
+                        ? (previewFilters[filterKey] && filterOptions.includes(previewFilters[filterKey])
+                            ? previewFilters[filterKey]
+                            : filterOptions[0])
+                        : ""
+                      const visibleSections = config.sections
+                        .filter((section) => (section.partitionId ?? "geral") === partition.id)
+                        .filter((section) => !hasFilter || !section.filterValue || section.filterValue === activeFilter)
+                      return (
                       <div
                         key={partition.id}
                         onDragOver={(event) => event.preventDefault()}
@@ -649,21 +759,35 @@ export default function ConfigurarPage() {
                         }}
                         className={partition.showTitle === false ? "mt-3" : "mt-5"}
                       >
-                        {config.partitions?.length > 1 && partition.showTitle !== false && (
+                        {partition.showTitle !== false && (
                           <div className="mb-2 flex items-center gap-2">
                             <span className="h-px flex-1 bg-slate-200" />
                             <span className="rounded-full bg-slate-100 px-2 py-1 text-[10px] font-bold uppercase text-slate-500">{partition.title}</span>
                             <span className="h-px flex-1 bg-slate-200" />
                           </div>
                         )}
+                        {hasFilter && (
+                          <div className="mb-3 flex justify-end">
+                            <SegmentedControl
+                              label={partition.filterLabel?.trim() || "Filtro"}
+                              options={filterOptions}
+                              value={activeFilter}
+                              onChange={(val) => setPreviewFilters((prev) => ({ ...prev, [filterKey]: val }))}
+                            />
+                          </div>
+                        )}
                         <div className="grid gap-3" style={{ gridTemplateColumns: `repeat(${getPartitionColumns(partition)}, minmax(0, 1fr))` }}>
-                      {config.sections.filter((section) => (section.partitionId ?? "geral") === partition.id).map((section) => {
+                      {visibleSections.map((section) => {
                         const index = config.sections.findIndex((entry) => entry.id === section.id)
                         const Icon = getIcon(section.icon)
                         return (
-                          <article
+                          <motion.div
+                            layout
+                            transition={LIQUID_SPRING}
                             key={section.id}
-                            draggable
+                          >
+                            <article
+                              draggable
                             onDragStart={(event) => {
                               event.dataTransfer.effectAllowed = "move"
                               setDraggedSection(index)
@@ -692,7 +816,7 @@ export default function ConfigurarPage() {
                               setSelectedLinkIndex(0)
                               setPropertiesExpanded(true)
                             }}
-                            className={`relative cursor-grab ${config.cornerRadius === "small" ? "rounded-lg" : config.cornerRadius === "medium" ? "rounded-xl" : "rounded-2xl"} border bg-card p-4 text-card-foreground transition-all duration-150 ${draggedSection === index ? "scale-[0.97] border-dashed border-[#006B99] opacity-45" : selectedSection === index ? "border-[#006B99] ring-2 ring-sky-100 dark:ring-sky-900" : "border-slate-200"} ${(activePartition?.layout ?? config.layout) === "compact" ? "flex" : ""}`}
+                            className={`relative cursor-grab ${config.cornerRadius === "small" ? "rounded-lg" : config.cornerRadius === "medium" ? "rounded-xl" : "rounded-2xl"} border bg-card p-4 text-card-foreground transition-colors ${draggedSection === index ? "scale-[0.97] border-dashed border-[#006B99] opacity-45" : selectedSection === index ? "border-[#006B99] ring-2 ring-sky-100 dark:ring-sky-900" : "border-slate-200"} ${(activePartition?.layout ?? config.layout) === "compact" ? "flex" : ""}`}
                           >
                             <GripVertical className="absolute right-2 top-2 size-4 text-slate-300" />
                             <div className="flex items-start gap-3">
@@ -714,7 +838,8 @@ export default function ConfigurarPage() {
                                 ))}
                               </div>
                             )}
-                          </article>
+                            </article>
+                          </motion.div>
                         )
                       })}
                     </div>
@@ -727,7 +852,8 @@ export default function ConfigurarPage() {
                           <span className="text-xs font-bold">Criar bloco</span>
                         </button>
                       </div>
-                    ))}
+                    )
+                    })}
                   </>
                 ) : (() => {
                   const configuredPage = config.pages?.find((page) => page.route === selectedPage)
@@ -741,7 +867,17 @@ export default function ConfigurarPage() {
                           <p className="mt-2 text-sm text-primary-foreground/90">{configuredPage.description}</p>
                         </div>
                         {pagePartitions.map((partition) => {
-                          const items = configuredPage.items.filter((item) => (item.partitionId ?? "geral") === partition.id)
+                          const filterOptions = partition.filterOptions?.filter((opt) => opt.trim().length > 0) ?? []
+                          const hasFilter = filterOptions.length > 0
+                          const filterKey = `${configuredPage.route}:${partition.id}`
+                          const activeFilter = hasFilter
+                            ? (previewFilters[filterKey] && filterOptions.includes(previewFilters[filterKey])
+                                ? previewFilters[filterKey]
+                                : filterOptions[0])
+                            : ""
+                          const items = configuredPage.items
+                            .filter((item) => (item.partitionId ?? "geral") === partition.id)
+                            .filter((item) => !hasFilter || !item.filterValue || item.filterValue === activeFilter)
                           return (
                             <div
                               key={partition.id}
@@ -763,20 +899,34 @@ export default function ConfigurarPage() {
                                 setDraggedPageItemIndex(null)
                               }}
                             >
-                              {pagePartitions.length > 1 && partition.showTitle !== false && (
+                              {partition.showTitle !== false && (
                                 <div className="mb-2 flex items-center gap-2">
                                   <span className="h-px flex-1 bg-slate-200" />
                                   <span className="rounded-full bg-slate-100 px-2 py-1 text-[10px] font-bold uppercase text-slate-500">{partition.title}</span>
                                   <span className="h-px flex-1 bg-slate-200" />
                                 </div>
                               )}
+                              {hasFilter && (
+                                <div className="mb-3 flex justify-end">
+                                  <SegmentedControl
+                                    label={partition.filterLabel?.trim() || "Filtro"}
+                                    options={filterOptions}
+                                    value={activeFilter}
+                                    onChange={(val) => setPreviewFilters((prev) => ({ ...prev, [filterKey]: val }))}
+                                  />
+                                </div>
+                              )}
                               <div className="grid gap-3" style={{ gridTemplateColumns: `repeat(${getPartitionColumns(partition)}, minmax(0, 1fr))` }}>
                                 {items.map((item) => {
                                   const ItemIcon = getIcon(item.icon)
                                   return (
-                                    <article
+                                    <motion.div
+                                      layout
+                                      transition={LIQUID_SPRING}
                                       key={item.id}
-                                      draggable
+                                    >
+                                      <article
+                                        draggable
                                       onDragStart={(event) => {
                                         event.dataTransfer.effectAllowed = "move"
                                         setDraggedPageItemIndex(configuredPage.items.findIndex((entry) => entry.id === item.id))
@@ -807,16 +957,39 @@ export default function ConfigurarPage() {
                                         setSelectedLinkIndex(configuredPage.items.findIndex((entry) => entry.id === item.id))
                                         setPropertiesExpanded(true)
                                       }}
-                                      className={`relative cursor-grab rounded-2xl border bg-card p-4 text-card-foreground transition-all duration-150 ${draggedPageItemIndex === configuredPage.items.findIndex((entry) => entry.id === item.id) ? "scale-[0.97] border-dashed border-[#006B99] opacity-45" : "border-slate-200 hover:border-[#006B99]"}`}
+                                      className={`relative cursor-grab rounded-2xl border p-4 text-card-foreground transition-colors ${item.comingSoon || !item.href?.trim() ? "bg-card opacity-75" : item.highlighted ? "border-primary/40 bg-accent/30" : "bg-card"} ${draggedPageItemIndex === configuredPage.items.findIndex((entry) => entry.id === item.id) ? "scale-[0.97] border-dashed border-[#006B99] opacity-45" : item.highlighted && !item.comingSoon && item.href?.trim() ? "hover:border-[#006B99]" : "border-slate-200 hover:border-[#006B99]"}`}
                                     >
                                       <GripVertical className="absolute right-2 top-2 size-4 text-slate-300" />
                                       <div className="flex size-9 items-center justify-center rounded-lg bg-accent text-accent-foreground">
                                         <ItemIcon className="size-4" />
                                       </div>
-                                      <h3 className="mt-3 text-sm font-bold">{item.title}</h3>
+                                      <div className="mt-3 flex flex-wrap items-center gap-1.5">
+                                        <h3 className="text-sm font-bold">{item.title}</h3>
+                                        {item.comingSoon || !item.href?.trim() ? (
+                                          <span className="rounded-full bg-slate-100 px-2 py-0.5 text-[10px] font-semibold text-slate-500">Em breve</span>
+                                        ) : item.badge ? (
+                                          <span className="rounded-full bg-accent px-2 py-0.5 text-[10px] font-semibold text-accent-foreground">{item.badge}</span>
+                                        ) : null}
+                                      </div>
                                       {item.description && <p className="mt-1 line-clamp-2 text-xs text-slate-500">{item.description}</p>}
-                                      {item.href && <p className="mt-3 truncate text-[10px] text-slate-400">{item.href}</p>}
-                                    </article>
+                                      {item.subLinks && item.subLinks.length > 0 ? (
+                                        <div className="mt-2.5 space-y-1">
+                                          {item.subLinks.map((sub) => (
+                                            <div key={sub.id} className="flex items-center justify-between rounded-md border border-slate-200 px-2 py-1 text-[11px] font-medium text-slate-700">
+                                              <span className="truncate">{sub.label}</span>
+                                              {sub.comingSoon || !sub.href?.trim() ? (
+                                                <span className="rounded-full bg-slate-100 px-1.5 py-0.5 text-[9px] text-slate-500">Em breve</span>
+                                              ) : (
+                                                <ExternalLink className="size-3 shrink-0 text-slate-400" />
+                                              )}
+                                            </div>
+                                          ))}
+                                        </div>
+                                      ) : (
+                                        item.href && !item.comingSoon && <p className="mt-3 truncate text-[10px] text-slate-400">{item.href}</p>
+                                      )}
+                                      </article>
+                                    </motion.div>
                                   )
                                 })}
                               </div>
@@ -836,12 +1009,24 @@ export default function ConfigurarPage() {
                         <div className="flex items-center gap-3">
                           <div className="flex size-11 items-center justify-center rounded-xl bg-primary-foreground/15"><SectionIcon className="size-6" /></div>
                           <div>
-                            <p className="text-[10px] font-bold uppercase tracking-wider text-primary-foreground/80">Area de atuacao</p>
+                            <p className="text-[10px] font-bold uppercase tracking-wider text-primary-foreground/80">Área de atuação</p>
                             <h2 className="mt-1 text-xl font-bold">{section.title}</h2>
                           </div>
                         </div>
                       </div>
-                      {partitions.map((partition) => (
+                      {partitions.map((partition) => {
+                        const filterOptions = partition.filterOptions?.filter((opt) => opt.trim().length > 0) ?? []
+                        const hasFilter = filterOptions.length > 0
+                        const filterKey = `${section.href}:${partition.id}`
+                        const activeFilter = hasFilter
+                          ? (previewFilters[filterKey] && filterOptions.includes(previewFilters[filterKey])
+                              ? previewFilters[filterKey]
+                              : filterOptions[0])
+                          : ""
+                        const visibleItems = section.items
+                          .filter((item) => (item.partitionId ?? "geral") === partition.id)
+                          .filter((item) => !hasFilter || !item.filterValue || item.filterValue === activeFilter)
+                        return (
                         <div
                           key={partition.id}
                           onDragOver={(event) => event.preventDefault()}
@@ -857,21 +1042,35 @@ export default function ConfigurarPage() {
                           }}
                           className="mb-5"
                         >
-                          {partitions.length > 1 && partition.showTitle !== false && (
+                          {partition.showTitle !== false && (
                             <div className="mb-2 flex items-center gap-2">
                               <span className="h-px flex-1 bg-slate-200" />
                               <span className="rounded-full bg-slate-100 px-2 py-1 text-[10px] font-bold uppercase text-slate-500">{partition.title}</span>
                               <span className="h-px flex-1 bg-slate-200" />
                             </div>
                           )}
+                          {hasFilter && (
+                            <div className="mb-3 flex justify-end">
+                              <SegmentedControl
+                                label={partition.filterLabel?.trim() || "Filtro"}
+                                options={filterOptions}
+                                value={activeFilter}
+                                onChange={(val) => setPreviewFilters((prev) => ({ ...prev, [filterKey]: val }))}
+                              />
+                            </div>
+                          )}
                           <div className="grid gap-3" style={{ gridTemplateColumns: `repeat(${getPartitionColumns(partition)}, minmax(0, 1fr))` }}>
-                        {section.items.filter((item) => (item.partitionId ?? "geral") === partition.id).map((item) => {
+                        {visibleItems.map((item) => {
                           const itemIndex = section.items.findIndex((entry) => entry.id === item.id)
                           const ItemIcon = getIcon(item.icon)
                           return (
-                            <article
+                            <motion.div
+                              layout
+                              transition={LIQUID_SPRING}
                               key={item.id}
-                              draggable
+                            >
+                              <article
+                                draggable
                               onDragStart={(event) => {
                                 event.dataTransfer.effectAllowed = "move"
                                 const sectionIndex = config.sections.findIndex((entry) => entry.id === section.id)
@@ -902,26 +1101,36 @@ export default function ConfigurarPage() {
                                 setSelectedLinkIndex(itemIndex)
                                 setPropertiesExpanded(true)
                               }}
-                              className={`relative cursor-grab rounded-2xl border bg-card p-4 text-card-foreground transition-all duration-150 ${draggedItem?.itemIndex === itemIndex ? "scale-[0.97] border-dashed border-[#006B99] opacity-45" : "border-slate-200 hover:border-[#006B99]"}`}
+                              className={`relative cursor-grab rounded-2xl border p-4 text-card-foreground transition-colors ${item.comingSoon || !item.href?.trim() ? "bg-card opacity-75" : item.highlighted ? "border-primary/40 bg-accent/30" : "bg-card"} ${draggedItem?.itemIndex === itemIndex ? "scale-[0.97] border-dashed border-[#006B99] opacity-45" : item.highlighted && !item.comingSoon && item.href?.trim() ? "hover:border-[#006B99]" : "border-slate-200 hover:border-[#006B99]"}`}
                             >
                               <GripVertical className="absolute right-2 top-2 size-4 text-slate-300" />
                               <div className="flex size-9 items-center justify-center rounded-lg bg-accent text-accent-foreground">
                                 <ItemIcon className="size-4" />
                               </div>
-                              <h3 className="mt-3 text-sm font-bold">{item.title}</h3>
+                              <div className="mt-3 flex flex-wrap items-center gap-1.5">
+                                <h3 className="text-sm font-bold">{item.title}</h3>
+                                {item.comingSoon || !item.href?.trim() ? (
+                                  <span className="rounded-full bg-slate-100 px-2 py-0.5 text-[10px] font-semibold text-slate-500">Em breve</span>
+                                ) : item.badge ? (
+                                  <span className="rounded-full bg-accent px-2 py-0.5 text-[10px] font-semibold text-accent-foreground">{item.badge}</span>
+                                ) : null}
+                              </div>
                               <p className="mt-1 line-clamp-2 text-xs text-slate-500">{item.description}</p>
                               <div className="mt-3 rounded-lg bg-accent/60 px-3 py-2 text-xs font-bold text-accent-foreground">
-                                {item.external ? "Abrir externamente" : "Abrir página"}
+                                {item.comingSoon || !item.href?.trim() ? "Em breve" : item.external ? "Abrir externamente" : "Abrir página"}
                               </div>
-                            </article>
+                              </article>
+                            </motion.div>
                           )
                         })}
                       </div>
                     </div>
-                      ))}
+                      )
+                      })}
                     </div>
                   )
                 })()}
+                </LayoutGroup>
               </div>
             </div>
           </section>
@@ -951,6 +1160,7 @@ export default function ConfigurarPage() {
                   setActiveModal("item")
                 }}
                 createItem={createItem}
+                onDuplicateItem={duplicateItem}
                 onDeletePage={(route) => requestDeletePage(route, config.pages?.find((p) => p.route === route)?.title ?? config.sections[selectedSection]?.title)}
                 onDeleteItem={requestDeleteItem}
                 onAddPartition={() => {
@@ -976,7 +1186,47 @@ export default function ConfigurarPage() {
       {tab === "pages" && (
         <RouteMap
           config={config}
+          setConfig={setConfig}
           onDeletePage={requestDeletePage}
+          onEditInPlace={({ route, parentPageRoute, pageItemIndex }) => {
+            if (parentPageRoute && pageItemIndex !== undefined) {
+              setSelectedPage(parentPageRoute)
+              setEditingPageRoute(parentPageRoute)
+              setSelectedLinkIndex(pageItemIndex)
+              setActiveModal("item")
+              return
+            }
+            if (route === "/") {
+              setSelectedPage("/")
+              setSelectedSection(0)
+              setSelectedLinkIndex(0)
+              setActiveModal("appearance")
+              return
+            }
+            for (let sectionIndex = 0; sectionIndex < config.sections.length; sectionIndex += 1) {
+              const section = config.sections[sectionIndex]
+              if (section.href === route) {
+                setSelectedSection(sectionIndex)
+                setSelectedPage(route)
+                setSelectedLinkIndex(0)
+                setActiveModal("section")
+                return
+              }
+              const itemIndex = section.items.findIndex((item) =>
+                item.href === route ||
+                item.pageSlug === route ||
+                (item.targetType === "page" && item.pageSlug && route === item.pageSlug),
+              )
+              if (itemIndex >= 0) {
+                setSelectedSection(sectionIndex)
+                setSelectedPage(section.href)
+                setEditingPageRoute(section.href)
+                setSelectedLinkIndex(itemIndex)
+                setActiveModal("item")
+                return
+              }
+            }
+          }}
           onSelectPage={(route) => {
             setSelectedPage(route)
             if (route === "/") {
@@ -1016,16 +1266,16 @@ export default function ConfigurarPage() {
 
       {tab === "audit" && (
         <section className="mx-auto max-w-5xl p-4 lg:p-8">
-          <h2 className="text-xl font-bold">Historico de configuracoes</h2>
-          <p className="mt-1 text-sm text-slate-500">Registro de antes e depois de cada alteracao salva.</p>
+          <h2 className="text-xl font-bold">Histórico de configurações</h2>
+          <p className="mt-1 text-sm text-slate-500">Registro de antes e depois de cada alteração salva.</p>
           <div className="mt-5 overflow-hidden rounded-xl border border-slate-200 bg-white">
             {audit.length === 0 ? (
-              <p className="p-6 text-sm text-slate-500">Nenhuma alteracao registrada.</p>
+              <p className="p-6 text-sm text-slate-500">Nenhuma alteração registrada.</p>
             ) : audit.map((row) => (
               <div key={row.id} className="flex items-center justify-between border-b border-slate-100 px-5 py-4 last:border-0">
                 <div>
                   <p className="text-sm font-bold">{row.actor_email}</p>
-                  <p className="text-xs text-slate-500">Configuracao do sistema atualizada</p>
+                  <p className="text-xs text-slate-500">Configuração do sistema atualizada</p>
                 </div>
                 <time className="text-xs text-slate-500">{new Date(row.created_at * 1000).toLocaleString("pt-BR")}</time>
               </div>
@@ -1046,49 +1296,63 @@ export default function ConfigurarPage() {
         />
       )}
 
-      {pendingDelete && (
-        <div
-          role="dialog"
-          aria-modal="true"
-          aria-labelledby="confirm-delete-title"
-          className="fixed inset-0 z-50 flex items-center justify-center bg-slate-900/50 p-4"
-        >
-          <div className="w-full max-w-md rounded-2xl border border-slate-200 bg-white p-6 shadow-xl">
-            <div className="flex items-start gap-3">
-              <div className="flex size-10 shrink-0 items-center justify-center rounded-xl bg-red-50 text-red-600">
-                <Trash2 className="size-5" />
+      <TrainingManualModal open={manualOpen} onClose={() => setManualOpen(false)} />
+
+      <AnimatePresence>
+        {pendingDelete && (
+          <motion.div
+            role="dialog"
+            aria-modal="true"
+            aria-labelledby="confirm-delete-title"
+            initial={{ opacity: 0 }}
+            animate={{ opacity: 1 }}
+            exit={{ opacity: 0 }}
+            transition={{ duration: 0.16 }}
+            className="fixed inset-0 z-[110] flex items-center justify-center bg-slate-900/50 p-4 backdrop-blur-sm"
+          >
+            <motion.div
+              initial={{ opacity: 0, scale: 0.95, y: 8 }}
+              animate={{ opacity: 1, scale: 1, y: 0 }}
+              exit={{ opacity: 0, scale: 0.95, y: 8 }}
+              transition={LIQUID_SPRING}
+              className="w-full max-w-md rounded-2xl border border-slate-200 bg-white p-6 shadow-xl"
+            >
+              <div className="flex items-start gap-3">
+                <div className="flex size-10 shrink-0 items-center justify-center rounded-xl bg-red-50 text-red-600">
+                  <Trash2 className="size-5" />
+                </div>
+                <div className="min-w-0 flex-1">
+                  <h2 id="confirm-delete-title" className="text-base font-bold text-slate-900">
+                    {pendingDelete.title}
+                  </h2>
+                  <p className="mt-1.5 text-sm text-slate-600">
+                    {pendingDelete.description}
+                  </p>
+                </div>
               </div>
-              <div className="min-w-0 flex-1">
-                <h2 id="confirm-delete-title" className="text-base font-bold text-slate-900">
-                  {pendingDelete.title}
-                </h2>
-                <p className="mt-1.5 text-sm text-slate-600">
-                  {pendingDelete.description}
-                </p>
+              <div className="mt-6 flex justify-end gap-2">
+                <button
+                  type="button"
+                  onClick={() => setPendingDelete(null)}
+                  className="min-h-10 rounded-lg border border-slate-200 px-4 text-sm font-bold text-slate-700 hover:bg-slate-50"
+                >
+                  Cancelar
+                </button>
+                <button
+                  type="button"
+                  onClick={() => {
+                    pendingDelete.onConfirm()
+                    setPendingDelete(null)
+                  }}
+                  className="min-h-10 rounded-lg bg-red-600 px-4 text-sm font-bold text-white hover:bg-red-700"
+                >
+                  Excluir
+                </button>
               </div>
-            </div>
-            <div className="mt-6 flex justify-end gap-2">
-              <button
-                type="button"
-                onClick={() => setPendingDelete(null)}
-                className="min-h-10 rounded-lg border border-slate-200 px-4 text-sm font-bold text-slate-700 hover:bg-slate-50"
-              >
-                Cancelar
-              </button>
-              <button
-                type="button"
-                onClick={() => {
-                  pendingDelete.onConfirm()
-                  setPendingDelete(null)
-                }}
-                className="min-h-10 rounded-lg bg-red-600 px-4 text-sm font-bold text-white hover:bg-red-700"
-              >
-                Excluir
-              </button>
-            </div>
-          </div>
-        </div>
-      )}
+            </motion.div>
+          </motion.div>
+        )}
+      </AnimatePresence>
     </main>
   )
 }
@@ -1099,10 +1363,12 @@ function getEditorPartitions(
   selectedSectionIndex: number,
 ): Partition[] {
   if (selectedPage === "/") return config.partitions?.length ? config.partitions : [{ id: "geral", title: "Geral", showTitle: false, layout: "cards", gridColumns: 2 }]
-  const section = config.sections[selectedSectionIndex]
-  if (section?.partitions?.length) return section.partitions
   const page = config.pages?.find((item) => item.route === selectedPage)
-  return page?.partitions?.length ? page.partitions : [{ id: "geral", title: "Geral", showTitle: false, layout: "cards", gridColumns: 2 }]
+  if (page) {
+    return page.partitions?.length ? page.partitions : [{ id: "geral", title: "Geral", showTitle: false, layout: "cards", gridColumns: 2 }]
+  }
+  const section = config.sections[selectedSectionIndex]
+  return section?.partitions?.length ? section.partitions : [{ id: "geral", title: "Geral", showTitle: false, layout: "cards", gridColumns: 2 }]
 }
 
 function addEditorPartition(
@@ -1243,6 +1509,7 @@ function PropertiesPanel({
   openSectionModal,
   openItemModal,
   createItem,
+  onDuplicateItem,
   onDeletePage,
   onDeleteItem,
   onAddPartition,
@@ -1265,6 +1532,7 @@ function PropertiesPanel({
   openSectionModal: () => void
   openItemModal: (index: number) => void
   createItem: () => void
+  onDuplicateItem: (index: number) => void
   onDeletePage: (route: string) => void
   onDeleteItem: (itemIndex: number) => void
   onAddPartition: () => void
@@ -1415,6 +1683,91 @@ function PropertiesPanel({
                 />
                 <span>Exibir título e separador</span>
               </label>
+              <label className="flex cursor-pointer items-center gap-2 pl-14 text-xs text-slate-600">
+                <input
+                  type="checkbox"
+                  checked={Boolean(partition.filterOptions && partition.filterOptions.length > 0)}
+                  onChange={(event) => {
+                    if (event.target.checked) {
+                      updateEditorPartition(setConfig, config, selectedPage, sectionIndex, partition.id, {
+                        filterLabel: partition.filterLabel || "Ano dos painéis",
+                        filterOptions: partition.filterOptions?.length ? partition.filterOptions : ["2025", "2024"],
+                      })
+                    } else {
+                      updateEditorPartition(setConfig, config, selectedPage, sectionIndex, partition.id, {
+                        filterOptions: [],
+                      })
+                    }
+                  }}
+                  className="size-4 rounded border-slate-300 text-[#006B99]"
+                />
+                <span>Seletor de abas</span>
+              </label>
+              {partition.filterOptions && partition.filterOptions.length > 0 && (
+                <div className="space-y-2 pl-14 pt-1">
+                  <label className="block text-[11px] font-semibold text-slate-500">
+                    Rótulo do seletor
+                    <input
+                      value={partition.filterLabel ?? ""}
+                      placeholder="Ex: Ano dos painéis"
+                      onChange={(event) =>
+                        updateEditorPartition(setConfig, config, selectedPage, sectionIndex, partition.id, {
+                          filterLabel: event.target.value,
+                        })
+                      }
+                      className="mt-1 h-8 w-full rounded-lg border border-slate-200 px-2.5 text-xs font-normal text-slate-700"
+                    />
+                  </label>
+                  <div className="space-y-1.5">
+                    <span className="block text-[11px] font-semibold text-slate-500">Opções do seletor</span>
+                    {partition.filterOptions.map((opt, optIdx) => (
+                      <div key={optIdx} className="flex items-center gap-1.5">
+                        <input
+                          value={opt}
+                          placeholder={`Opção ${optIdx + 1}`}
+                          onChange={(event) => {
+                            const nextOpts = [...(partition.filterOptions ?? [])]
+                            nextOpts[optIdx] = event.target.value
+                            updateEditorPartition(setConfig, config, selectedPage, sectionIndex, partition.id, {
+                              filterOptions: nextOpts,
+                            })
+                          }}
+                          className="h-8 min-w-0 flex-1 rounded-lg border border-slate-200 px-2.5 text-xs font-normal text-slate-700"
+                        />
+                        {partition.filterOptions && partition.filterOptions.length > 1 && (
+                          <button
+                            type="button"
+                            aria-label={`Remover opção ${opt || optIdx + 1}`}
+                            title={`Remover opção ${opt || optIdx + 1}`}
+                            onClick={() => {
+                              const nextOpts = (partition.filterOptions ?? []).filter((_, idx) => idx !== optIdx)
+                              updateEditorPartition(setConfig, config, selectedPage, sectionIndex, partition.id, {
+                                filterOptions: nextOpts,
+                              })
+                            }}
+                            className="flex size-8 shrink-0 items-center justify-center rounded-lg border border-slate-200 text-slate-400 hover:border-red-200 hover:bg-red-50 hover:text-red-600"
+                          >
+                            <Trash2 className="size-3.5" />
+                          </button>
+                        )}
+                      </div>
+                    ))}
+                    <button
+                      type="button"
+                      onClick={() => {
+                        const currentOpts = partition.filterOptions ?? []
+                        updateEditorPartition(setConfig, config, selectedPage, sectionIndex, partition.id, {
+                          filterOptions: [...currentOpts, `Opção ${currentOpts.length + 1}`],
+                        })
+                      }}
+                      className="flex min-h-8 w-full items-center justify-center gap-1.5 rounded-lg border border-dashed border-slate-300 text-[11px] font-bold text-slate-600 hover:border-[#006B99] hover:bg-sky-50 hover:text-[#006B99]"
+                    >
+                      <Plus className="size-3" />
+                      <span>Adicionar opção</span>
+                    </button>
+                  </div>
+                </div>
+              )}
             </div>
           ))}
           <button
@@ -1471,16 +1824,41 @@ function PropertiesPanel({
                     <ItemIcon className="size-4" />
                   </span>
                   <span className="min-w-0 flex-1">
-                    <span className="block truncate text-xs font-bold text-slate-800">{item.title}</span>
+                    <span className="flex items-center gap-1.5">
+                      <span className="block truncate text-xs font-bold text-slate-800">{item.title}</span>
+                      {item.filterValue && (
+                        <span className="shrink-0 rounded bg-sky-100 px-1.5 py-0.5 text-[10px] font-semibold text-[#006B99]">
+                          {item.filterValue}
+                        </span>
+                      )}
+                      {(item.comingSoon || !item.href?.trim()) ? (
+                        <span className="shrink-0 rounded bg-slate-100 px-1.5 py-0.5 text-[10px] font-semibold text-slate-500">
+                          Em breve
+                        </span>
+                      ) : item.highlighted && (
+                        <span className="shrink-0 rounded bg-sky-100 px-1.5 py-0.5 text-[10px] font-semibold text-[#006B99]">
+                          {item.badge || "Destaque"}
+                        </span>
+                      )}
+                    </span>
                     <span className="block truncate text-[10px] text-slate-500">{targetType === "page" ? "Página" : "Link externo"}</span>
                   </span>
+                </button>
+                <button
+                  type="button"
+                  onClick={() => onDuplicateItem(itemIndex)}
+                  aria-label={`Duplicar ${item.title}`}
+                  title={`Duplicar ${item.title}`}
+                  className="flex size-8 shrink-0 items-center justify-center rounded-lg text-slate-400 hover:bg-white hover:text-[#006B99]"
+                >
+                  <Copy className="size-3.5" />
                 </button>
                 <button
                   type="button"
                   onClick={() => openItemModal(itemIndex)}
                   aria-label={`Editar ${item.title}`}
                   title={`Editar ${item.title}`}
-                  className="flex size-9 shrink-0 items-center justify-center rounded-lg text-slate-400 hover:bg-white hover:text-[#006B99]"
+                  className="flex size-8 shrink-0 items-center justify-center rounded-lg text-slate-400 hover:bg-white hover:text-[#006B99]"
                 >
                   <Edit3 className="size-3.5" />
                 </button>
@@ -1489,7 +1867,7 @@ function PropertiesPanel({
                   onClick={() => onDeleteItem(itemIndex)}
                   aria-label={`Excluir ${item.title}`}
                   title={`Excluir ${item.title}`}
-                  className="flex size-9 shrink-0 items-center justify-center rounded-lg text-slate-400 hover:bg-red-50 hover:text-red-600"
+                  className="flex size-8 shrink-0 items-center justify-center rounded-lg text-slate-400 hover:bg-red-50 hover:text-red-600"
                 >
                   <Trash2 className="size-3.5" />
                 </button>
@@ -1604,8 +1982,8 @@ function EditorModal({
   return (
     <div className="fixed inset-0 z-[100] flex items-center justify-center bg-slate-950/35 p-4" role="dialog" aria-modal="true" aria-label={title}>
       <button type="button" className="absolute inset-0 cursor-default" aria-label="Fechar modal" onClick={onClose} />
-      <div className="relative z-10 max-h-[calc(100vh-2rem)] w-full max-w-2xl overflow-auto rounded-2xl border border-slate-200 bg-white shadow-2xl">
-        <header className="sticky top-0 z-10 flex items-center justify-between border-b border-slate-200 bg-white px-5 py-4">
+      <div className="relative z-10 flex max-h-[calc(100vh-2rem)] w-full max-w-2xl flex-col overflow-hidden rounded-2xl border border-slate-200 bg-white shadow-2xl">
+        <header className="flex shrink-0 items-center justify-between border-b border-slate-200 bg-white px-5 py-4">
           <div>
             <p className="text-[10px] font-bold uppercase tracking-wider text-slate-400">
               {kind === "appearance" ? "Aparência global" : kind === "section" ? "Página secundária" : "Elemento"}
@@ -1617,7 +1995,7 @@ function EditorModal({
           </button>
         </header>
 
-        <div className="p-5">
+        <div className="flex-1 overflow-y-auto p-5">
           {kind === "appearance" && (
             <div className="space-y-5">
               <details open className="group rounded-xl border border-slate-200">
@@ -1701,6 +2079,26 @@ function EditorModal({
                 Rota da página
                 <input value={section.href} onChange={(event) => updateSection({ href: event.target.value })} className="mt-2 h-10 w-full rounded-lg border border-slate-200 px-3 text-sm font-normal" />
               </label>
+              {(() => {
+                const homePartition = (config.partitions ?? []).find((p) => p.id === (section.partitionId ?? "geral"))
+                const opts = homePartition?.filterOptions?.filter((o) => o.trim().length > 0) ?? []
+                if (opts.length === 0) return null
+                return (
+                  <label className="block text-xs font-bold text-slate-600">
+                    Aba / Variante ({homePartition?.filterLabel || "Filtro"})
+                    <select
+                      value={section.filterValue ?? ""}
+                      onChange={(event) => updateSection({ filterValue: event.target.value || undefined })}
+                      className="mt-2 h-10 w-full rounded-lg border border-slate-200 px-3 text-sm font-normal"
+                    >
+                      <option value="">Todas as abas (sempre visível)</option>
+                      {opts.map((opt) => (
+                        <option key={opt} value={opt}>{opt}</option>
+                      ))}
+                    </select>
+                  </label>
+                )
+              })()}
               <div>
                 <p className="text-xs font-bold text-slate-600">Ícone da página</p>
                 <div className="mt-2 grid grid-cols-8 gap-2">
@@ -1747,28 +2145,189 @@ function EditorModal({
                   <input value={item.title} onChange={(event) => updateItem({ title: event.target.value })} className="mt-2 h-10 w-full rounded-lg border border-slate-200 px-3 text-sm font-normal" />
                 </label>
                 <label className="text-xs font-bold text-slate-600">
-                  Destino
-                  <input value={item.href} onChange={(event) => updateItem({ href: event.target.value, external: (item.targetType ?? (item.external ? "link" : "page")) === "link" })} className="mt-2 h-10 w-full rounded-lg border border-slate-200 px-3 text-sm font-normal" />
+                  Destino {item.comingSoon ? "(opcional)" : ""}
+                  <input
+                    value={item.href}
+                    placeholder={item.comingSoon ? "Sem link (Em breve)" : "https://... ou /rota"}
+                    onChange={(event) => updateItem({ href: event.target.value, external: (item.targetType ?? (item.external ? "link" : "page")) === "link" })}
+                    className="mt-2 h-10 w-full rounded-lg border border-slate-200 px-3 text-sm font-normal"
+                  />
                 </label>
               </div>
-              <label className="block text-xs font-bold text-slate-600">
-                Partição desta página
-                <select
-                  value={item.partitionId ?? "geral"}
-                  onChange={(event) => updateItem({ partitionId: event.target.value })}
-                  className="mt-2 h-10 w-full rounded-lg border border-slate-200 px-3 text-sm font-normal"
-                >
-                  {(section.partitions?.length ? section.partitions : [{ id: "geral", title: "Geral", layout: "cards" as const, gridColumns: 2 as const }]).map((partition) => (
-                    <option key={partition.id} value={partition.id}>{partition.title}</option>
-                  ))}
-                </select>
+              <div className="rounded-xl border border-slate-200 bg-slate-50/70 px-3.5 py-2.5 dark:border-slate-700/80 dark:bg-slate-800/60">
+                <div className="flex items-center justify-between gap-2">
+                  <span className="text-xs font-bold text-slate-700">Sub-botões agrupados (opcional)</span>
+                  <button
+                    type="button"
+                    onClick={() =>
+                      updateItem({
+                        subLinks: [
+                          ...(item.subLinks ?? []),
+                          { id: `sub-${Date.now()}`, label: `Botão ${(item.subLinks?.length ?? 0) + 1}`, href: "", comingSoon: false },
+                        ],
+                      })
+                    }
+                    className="inline-flex items-center gap-1 rounded-md border border-slate-200 bg-white px-2 py-1 text-[11px] font-bold text-[#006B99] hover:bg-sky-50"
+                  >
+                    <Plus className="size-3" />
+                    Adicionar botão interno
+                  </button>
+                </div>
+                {item.subLinks && item.subLinks.length > 0 && (
+                  <div className="mt-2.5 space-y-2">
+                    {item.subLinks.map((sub, subIdx) => (
+                      <div key={sub.id} className="space-y-1.5 rounded-lg border border-slate-200 bg-white p-2.5">
+                        <div className="flex items-center gap-1.5">
+                          <input
+                            value={sub.label}
+                            placeholder="Nome do botão"
+                            onChange={(event) => {
+                              const next = [...(item.subLinks ?? [])]
+                              next[subIdx] = { ...sub, label: event.target.value }
+                              updateItem({ subLinks: next })
+                            }}
+                            className="h-8 min-w-0 flex-1 rounded-md border border-slate-200 px-2.5 text-xs"
+                          />
+                          <button
+                            type="button"
+                            onClick={() => {
+                              const next = (item.subLinks ?? []).filter((_, idx) => idx !== subIdx)
+                              updateItem({ subLinks: next })
+                            }}
+                            aria-label={`Remover ${sub.label}`}
+                            className="flex size-8 shrink-0 items-center justify-center rounded-md border border-slate-200 text-slate-400 hover:border-red-200 hover:bg-red-50 hover:text-red-600"
+                          >
+                            <Trash2 className="size-3.5" />
+                          </button>
+                        </div>
+                        <div className="flex items-center gap-2">
+                          <input
+                            value={sub.href}
+                            placeholder={sub.comingSoon ? "Sem link (Em breve)" : "https://..."}
+                            onChange={(event) => {
+                              const next = [...(item.subLinks ?? [])]
+                              next[subIdx] = { ...sub, href: event.target.value }
+                              updateItem({ subLinks: next })
+                            }}
+                            className="h-8 min-w-0 flex-1 rounded-md border border-slate-200 px-2.5 text-xs"
+                          />
+                          <label className="flex shrink-0 cursor-pointer items-center gap-1.5 text-[11px] font-medium text-slate-600">
+                            <input
+                              type="checkbox"
+                              checked={Boolean(sub.comingSoon)}
+                              onChange={(event) => {
+                                const next = [...(item.subLinks ?? [])]
+                                next[subIdx] = { ...sub, comingSoon: event.target.checked }
+                                updateItem({ subLinks: next })
+                              }}
+                              className="size-3.5 rounded border-slate-300 text-[#006B99]"
+                            />
+                            Em breve
+                          </label>
+                        </div>
+                      </div>
+                    ))}
+                  </div>
+                )}
+              </div>
+              <label className="flex cursor-pointer items-center gap-2.5 rounded-xl border border-slate-200 bg-slate-50/70 px-3.5 py-2.5 text-xs font-semibold text-slate-700 dark:border-slate-700/80 dark:bg-slate-800/60 dark:text-slate-200">
+                <input
+                  type="checkbox"
+                  checked={Boolean(item.comingSoon)}
+                  onChange={(event) => updateItem({ comingSoon: event.target.checked })}
+                  className="size-4 rounded border-slate-300 text-[#006B99]"
+                />
+                <span>Marcar como &ldquo;Em breve&rdquo; (card sem link / clique desabilitado)</span>
               </label>
+              <div className="rounded-xl border border-slate-200 bg-slate-50/70 px-3.5 py-2.5 dark:border-slate-700/80 dark:bg-slate-800/60">
+                <label className="flex cursor-pointer items-center gap-2.5 text-xs font-semibold text-slate-700">
+                  <input
+                    type="checkbox"
+                    checked={Boolean(item.highlighted)}
+                    onChange={(event) =>
+                      updateItem({
+                        highlighted: event.target.checked,
+                        badge: event.target.checked ? (item.badge || "Formulário ativo") : item.badge,
+                      })
+                    }
+                    className="size-4 rounded border-slate-300 text-[#006B99]"
+                  />
+                  <span>Perfil &ldquo;Destaque&rdquo; (fundo realçado e selo no título)</span>
+                </label>
+                {item.highlighted && (
+                  <div className="mt-2.5 pl-6">
+                    <label className="block text-[11px] font-bold text-slate-600">
+                      Mensagem do selo
+                      <input
+                        value={item.badge ?? ""}
+                        placeholder="Ex: Formulário ativo"
+                        onChange={(event) => updateItem({ badge: event.target.value })}
+                        className="mt-1 h-9 w-full rounded-lg border border-slate-200 bg-white px-3 text-xs font-normal"
+                      />
+                    </label>
+                    <div className="mt-1.5 flex flex-wrap gap-1.5">
+                      {["Formulário ativo", "Novo", "Atualizado", "Destaque"].map((preset) => (
+                        <button
+                          key={preset}
+                          type="button"
+                          onClick={() => updateItem({ badge: preset })}
+                          className={`rounded-full border px-2.5 py-0.5 text-[11px] font-semibold transition-colors ${
+                            item.badge === preset
+                              ? "border-[#006B99] bg-sky-50 text-[#006B99]"
+                              : "border-slate-200 bg-white text-slate-600 hover:bg-slate-50"
+                          }`}
+                        >
+                          {preset}
+                        </button>
+                      ))}
+                    </div>
+                  </div>
+                )}
+              </div>
+              {(() => {
+                const availablePartitions = editingPage?.partitions?.length
+                  ? editingPage.partitions
+                  : (section.partitions?.length ? section.partitions : [{ id: "geral", title: "Geral", showTitle: false, layout: "cards" as const, gridColumns: 2 as const }])
+                const currentPartition = availablePartitions.find((p) => p.id === (item.partitionId ?? "geral")) ?? availablePartitions[0]
+                const filterOpts = currentPartition?.filterOptions?.filter((o) => o.trim().length > 0) ?? []
+                return (
+                  <>
+                    <label className="block text-xs font-bold text-slate-600">
+                      Partição desta página
+                      <select
+                        value={item.partitionId ?? "geral"}
+                        onChange={(event) => updateItem({ partitionId: event.target.value })}
+                        className="mt-2 h-10 w-full rounded-lg border border-slate-200 px-3 text-sm font-normal"
+                      >
+                        {availablePartitions.map((partition) => (
+                          <option key={partition.id} value={partition.id}>{partition.title}</option>
+                        ))}
+                      </select>
+                    </label>
+                    {filterOpts.length > 0 && (
+                      <label className="block text-xs font-bold text-slate-600">
+                        Aba / Variante ({currentPartition?.filterLabel || "Filtro"})
+                        <select
+                          value={item.filterValue ?? ""}
+                          onChange={(event) => updateItem({ filterValue: event.target.value || undefined })}
+                          className="mt-2 h-10 w-full rounded-lg border border-slate-200 px-3 text-sm font-normal"
+                        >
+                          <option value="">Todas as abas (sempre visível)</option>
+                          {filterOpts.map((opt) => (
+                            <option key={opt} value={opt}>{opt}</option>
+                          ))}
+                        </select>
+                      </label>
+                    )}
+                  </>
+                )
+              })()}
               <label className="block text-xs font-bold text-slate-600">
                 Descrição do botão
                 <textarea value={item.description} onChange={(event) => updateItem({ description: event.target.value, pageDescription: event.target.value })} className="mt-2 min-h-20 w-full resize-y rounded-lg border border-slate-200 px-3 py-2 text-sm font-normal" />
               </label>
               {(item.targetType ?? (item.external ? "link" : "page")) === "page" && (
-                <div className="rounded-xl border border-sky-200 bg-sky-50/40 p-4">
+                <div className="rounded-xl border border-sky-200 bg-sky-50/40 p-4 dark:border-sky-800/70 dark:bg-sky-950/40">
                   <p className="text-sm font-bold text-slate-800">Página interna</p>
                   <div className="mt-3 grid gap-3 sm:grid-cols-2">
                     <label className="text-xs font-bold text-slate-600">
@@ -1813,7 +2372,7 @@ function EditorModal({
           )}
         </div>
 
-        <footer className="sticky bottom-0 flex justify-end border-t border-slate-200 bg-white px-5 py-4">
+        <footer className="flex shrink-0 justify-end border-t border-slate-200 bg-white px-5 py-4">
           <button type="button" onClick={onClose} className="min-h-10 rounded-lg bg-[#13335F] px-5 text-sm font-bold text-white">Concluir edição</button>
         </footer>
       </div>
@@ -1821,35 +2380,82 @@ function EditorModal({
   )
 }
 
-function RouteMap({ config, onSelectPage, onDeletePage }: { config: SiteConfig; onSelectPage: (route: string) => void; onDeletePage: (route: string, label?: string) => void }) {
+function RouteMap({ config, setConfig, onSelectPage, onEditInPlace, onDeletePage }: { config: SiteConfig; setConfig: (value: SiteConfig) => void; onSelectPage: (route: string) => void; onEditInPlace?: (target: { route: string; parentPageRoute?: string; pageItemIndex?: number }) => void; onDeletePage: (route: string, label?: string) => void }) {
+  const [viewMode, setViewMode] = useState<"list" | "map">("list")
+
   return (
     <section className="h-[calc(100vh-4rem)] overflow-auto bg-[#f4f7fb] p-4 lg:p-8">
-      <div className="mx-auto max-w-5xl">
-        <div className="flex items-end justify-between gap-4">
+      <div className={`mx-auto ${viewMode === "map" ? "max-w-7xl" : "max-w-5xl"}`}>
+        <div className="flex flex-wrap items-end justify-between gap-4">
           <div>
             <h2 className="text-xl font-bold">Todas as páginas</h2>
             <p className="mt-1 text-sm text-slate-500">Estrutura completa do sistema e suas conexões.</p>
           </div>
+          <div className="inline-flex rounded-xl border border-slate-200 bg-white p-1 shadow-sm">
+            <button
+              type="button"
+              onClick={() => setViewMode("list")}
+              className={`inline-flex min-h-9 items-center gap-1.5 rounded-lg px-3 text-xs font-bold transition-colors ${viewMode === "list" ? "bg-[#13335F] text-white" : "text-slate-600 hover:bg-slate-50"}`}
+            >
+              <Link2 className="size-3.5" />
+              Lista
+            </button>
+            <button
+              type="button"
+              onClick={() => setViewMode("map")}
+              className={`inline-flex min-h-9 items-center gap-1.5 rounded-lg px-3 text-xs font-bold transition-colors ${viewMode === "map" ? "bg-[#13335F] text-white" : "text-slate-600 hover:bg-slate-50"}`}
+            >
+              <GitBranch className="size-3.5" />
+              Exibir mapa
+            </button>
+          </div>
         </div>
 
+        {viewMode === "map" ? (
+          <RouteFlowMap config={config} setConfig={setConfig} onSelectPage={onSelectPage} onEditInPlace={onEditInPlace} onDeletePage={onDeletePage} />
+        ) : (
         <div className="mt-6 space-y-3">
-          <button type="button" onClick={() => onSelectPage("/")} className="flex w-full items-center gap-3 rounded-xl border border-slate-200 bg-white px-4 py-3 text-left shadow-sm hover:border-[#006B99]">
-            <span className="flex size-10 items-center justify-center rounded-lg bg-[#13335F] text-white"><Monitor className="size-5" /></span>
-            <span className="min-w-0">
-              <span className="block text-sm font-bold">Início</span>
-              <span className="block text-xs text-slate-500">/</span>
+          <button type="button" onClick={() => onSelectPage("/")} className="flex w-full items-center justify-between gap-3 rounded-xl border border-slate-200 bg-white px-4 py-3 text-left shadow-sm hover:border-[#006B99]">
+            <span className="flex min-w-0 items-center gap-3">
+              <span className="flex size-10 shrink-0 items-center justify-center rounded-lg bg-[#13335F] text-white"><Monitor className="size-5" /></span>
+              <span className="min-w-0">
+                <span className="block text-sm font-bold">Início</span>
+                <span className="block text-xs text-slate-500">/</span>
+              </span>
+            </span>
+            <span className="flex flex-wrap items-center gap-1.5">
+              {(config.partitions ?? [])
+                .filter((pt) => pt.filterOptions && pt.filterOptions.length > 0)
+                .map((pt) => (
+                  <span key={pt.id} className="rounded-full bg-sky-50 px-2.5 py-0.5 text-[11px] font-semibold text-[#006B99]">
+                    {pt.filterLabel || "Abas"}: {pt.filterOptions?.join(" · ")}
+                  </span>
+                ))}
             </span>
           </button>
 
           {config.sections.map((section) => {
             const Icon = getIcon(section.icon)
+            const sectionFilterPartitions = (section.partitions ?? []).filter((pt) => pt.filterOptions && pt.filterOptions.length > 0)
             return (
               <div key={section.id} className="overflow-hidden rounded-xl border border-slate-200 bg-white">
                 <div className="flex items-center justify-between gap-2 pr-3">
                   <button type="button" onClick={() => onSelectPage(section.href)} className="flex min-w-0 flex-1 items-center gap-3 px-4 py-3 text-left hover:bg-slate-50">
                     <span className="flex size-9 shrink-0 items-center justify-center rounded-lg bg-sky-50 text-[#006B99]"><Icon className="size-4" /></span>
-                    <span className="min-w-0">
-                      <span className="block truncate text-sm font-bold">{section.title}</span>
+                    <span className="min-w-0 flex-1">
+                      <span className="flex flex-wrap items-center gap-1.5">
+                        <span className="truncate text-sm font-bold">{section.title}</span>
+                        {section.filterValue && (
+                          <span className="rounded-full bg-sky-100 px-2 py-0.5 text-[10px] font-semibold text-[#006B99]">
+                            {section.filterValue}
+                          </span>
+                        )}
+                        {sectionFilterPartitions.map((pt) => (
+                          <span key={pt.id} className="rounded-full bg-sky-50 px-2 py-0.5 text-[10px] font-semibold text-[#006B99]">
+                            {pt.filterLabel || "Abas"}: {pt.filterOptions?.join(" · ")}
+                          </span>
+                        ))}
+                      </span>
                       <span className="block truncate text-xs text-slate-500">{section.href}</span>
                     </span>
                   </button>
@@ -1864,23 +2470,40 @@ function RouteMap({ config, onSelectPage, onDeletePage }: { config: SiteConfig; 
                   </button>
                 </div>
                 <div className="border-t border-slate-100 pl-11">
-                  {section.items.map((item) => (
-                    <div
-                      key={item.id}
-                      className="flex min-h-11 items-center justify-between gap-2 border-b border-slate-100 pr-3 last:border-0 hover:bg-slate-50"
-                    >
-                      <button
-                        type="button"
-                        onClick={() => onSelectPage(item.href)}
-                        className="flex min-h-11 min-w-0 flex-1 items-center justify-between gap-3 px-4 text-left text-sm text-slate-700"
-                      >
-                        <span className="truncate">{item.title}</span>
-                        {item.external ? <ExternalLink className="size-3.5 shrink-0 text-slate-400" /> : <ChevronRight className="size-3.5 shrink-0 text-slate-400" />}
-                      </button>
-                      {!item.external && item.href.startsWith("/") && (
+                  {section.items.map((item) => {
+                    const pageCfg = !item.external ? config.pages?.find((p) => p.route === item.href || p.route === item.pageSlug) : undefined
+                    const pageFilterPartitions = (pageCfg?.partitions ?? []).filter((pt) => pt.filterOptions && pt.filterOptions.length > 0)
+                    const isComingSoon = Boolean(item.comingSoon) || (!item.href?.trim() && item.targetType !== "page")
+                    return (
+                    <div key={item.id} className="border-b border-slate-100 last:border-0">
+                      <div className="flex min-h-11 items-center justify-between gap-2 pr-3 hover:bg-slate-50">
                         <button
                           type="button"
-                          onClick={() => onDeletePage(item.href, item.title)}
+                          onClick={() => onSelectPage(item.href)}
+                          className="flex min-h-11 min-w-0 flex-1 items-center justify-between gap-3 px-4 text-left text-sm text-slate-700"
+                        >
+                          <span className="flex min-w-0 flex-wrap items-center gap-1.5">
+                            <span className="truncate font-medium">{item.title}</span>
+                            {isComingSoon ? (
+                              <span className="rounded-full bg-slate-100 px-2 py-0.5 text-[10px] font-semibold text-slate-500">Em breve</span>
+                            ) : item.highlighted ? (
+                              <span className="rounded-full bg-sky-100 px-2 py-0.5 text-[10px] font-semibold text-[#006B99]">{item.badge || "Destaque"}</span>
+                            ) : null}
+                            {item.filterValue && (
+                              <span className="rounded-full bg-slate-100 px-2 py-0.5 text-[10px] font-semibold text-slate-600">{item.filterValue}</span>
+                            )}
+                            {pageFilterPartitions.map((pt) => (
+                              <span key={pt.id} className="rounded-full bg-sky-50 px-2 py-0.5 text-[10px] font-semibold text-[#006B99]">
+                                {pt.filterLabel || "Abas"}: {pt.filterOptions?.join(" · ")}
+                              </span>
+                            ))}
+                          </span>
+                          {item.external ? <ExternalLink className="size-3.5 shrink-0 text-slate-400" /> : <ChevronRight className="size-3.5 shrink-0 text-slate-400" />}
+                        </button>
+                        {!item.external && item.href.startsWith("/") && (
+                          <button
+                            type="button"
+                            onClick={() => onDeletePage(item.href, item.title)}
                           aria-label={`Excluir página ${item.title}`}
                           title={`Excluir ${item.title}`}
                           className="flex size-8 shrink-0 items-center justify-center rounded-lg border border-slate-200 text-slate-400 hover:border-red-200 hover:bg-red-50 hover:text-red-600"
@@ -1888,8 +2511,40 @@ function RouteMap({ config, onSelectPage, onDeletePage }: { config: SiteConfig; 
                           <Trash2 className="size-3.5" />
                         </button>
                       )}
+                      </div>
+                      {pageCfg && pageCfg.items.length > 0 && (
+                        <div className="border-t border-slate-100/80 bg-slate-50/40 py-1.5 pl-6 pr-3 dark:border-slate-800 dark:bg-slate-900/40">
+                          {pageCfg.items.map((sub) => {
+                            const subComingSoon = Boolean(sub.comingSoon) || (!sub.href?.trim() && sub.targetType !== "page")
+                            return (
+                              <button
+                                key={sub.id}
+                                type="button"
+                                onClick={() => onSelectPage(pageCfg.route)}
+                                className="flex w-full items-center justify-between gap-2 rounded-lg px-3 py-1.5 text-left text-xs text-slate-600 hover:bg-white hover:text-slate-900"
+                              >
+                                <span className="flex min-w-0 flex-wrap items-center gap-1.5">
+                                  <span className="truncate">{sub.title}</span>
+                                  {subComingSoon ? (
+                                    <span className="rounded-full bg-slate-200/70 px-1.5 py-0.5 text-[10px] font-semibold text-slate-500">Em breve</span>
+                                  ) : sub.highlighted ? (
+                                    <span className="rounded-full bg-sky-100 px-1.5 py-0.5 text-[10px] font-semibold text-[#006B99]">{sub.badge || "Destaque"}</span>
+                                  ) : null}
+                                  {sub.filterValue && (
+                                    <span className="rounded-full bg-white px-1.5 py-0.5 text-[10px] font-semibold text-slate-500 ring-1 ring-slate-200">
+                                      {sub.filterValue}
+                                    </span>
+                                  )}
+                                </span>
+                                {sub.external ? <ExternalLink className="size-3 shrink-0 text-slate-400" /> : <ChevronRight className="size-3 shrink-0 text-slate-400" />}
+                              </button>
+                            )
+                          })}
+                        </div>
+                      )}
                     </div>
-                  ))}
+                  )
+                  })}
                 </div>
               </div>
             )
@@ -1906,6 +2561,7 @@ function RouteMap({ config, onSelectPage, onDeletePage }: { config: SiteConfig; 
             </button>
           </div>
         </div>
+        )}
       </div>
     </section>
   )
