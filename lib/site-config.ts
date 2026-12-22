@@ -15,6 +15,13 @@ export type IconName =
   | "FileText"
   | "Download"
 
+export type ConfigSubLink = {
+  id: string
+  label: string
+  href: string
+  comingSoon?: boolean
+}
+
 export type ConfigLink = {
   id: string
   title: string
@@ -27,6 +34,12 @@ export type ConfigLink = {
   pageDescription?: string
   icon: IconName
   partitionId?: string
+  filterValue?: string
+  comingSoon?: boolean
+  highlighted?: boolean
+  badge?: string
+  sharedId?: string
+  subLinks?: ConfigSubLink[]
 }
 
 export type ConfigSection = {
@@ -39,6 +52,7 @@ export type ConfigSection = {
   items: ConfigLink[]
   partitions?: Partition[]
   partitionId?: string
+  filterValue?: string
 }
 
 export type ConfigPage = {
@@ -57,6 +71,8 @@ export type Partition = {
   showTitle: boolean
   layout: "cards" | "compact" | "wide"
   gridColumns: 1 | 2 | 3 | 4
+  filterLabel?: string
+  filterOptions?: string[]
 }
 
 export type SiteConfig = {
@@ -69,6 +85,7 @@ export type SiteConfig = {
   sections: ConfigSection[]
   partitions: Partition[]
   pages: ConfigPage[]
+  sharedItems?: ConfigLink[]
 }
 
 export const ICON_OPTIONS: IconName[] = [

@@ -1,14 +1,19 @@
 "use client"
 
+import { useState } from "react"
 import Link from "next/link"
+import { motion } from "framer-motion"
 import { ArrowRight, ExternalLink } from "lucide-react"
 import { NAV_SECTIONS } from "@/lib/navigation"
+import { SNAPPY_SPRING } from "@/components/motion/primitives"
 import { SectionHeading } from "@/components/ui-kit/section-heading"
+import { SegmentedControl } from "@/components/ui-kit/segmented-control"
 import { useSiteConfig } from "@/components/site-config-provider"
 import { getIcon } from "@/lib/icon-map"
 
 export function HomePage() {
   const { config } = useSiteConfig()
+  const [selectedFilters, setSelectedFilters] = useState<Record<string, string>>({})
   const sections = config.sections.length > 0
     ? config.sections
     : NAV_SECTIONS
@@ -24,28 +29,54 @@ export function HomePage() {
 
   return (
     <div>
-      <section className="relative overflow-hidden rounded-3xl bg-primary p-8 text-primary-foreground shadow-sm sm:p-10 hc:border-2 hc:border-border">
+      <motion.section
+        initial={{ opacity: 0, y: 12 }}
+        animate={{ opacity: 1, y: 0 }}
+        transition={SNAPPY_SPRING}
+        className="relative overflow-hidden rounded-3xl border border-white/15 bg-gradient-to-br from-[#0E2444] via-[#13335F] to-[#0B4F78] p-8 text-white shadow-[0_20px_50px_-18px_rgba(19,51,95,0.45)] sm:p-10 hc:border-2 hc:border-border hc:bg-primary hc:bg-none hc:text-primary-foreground"
+      >
         <div
           aria-hidden="true"
-          className="pointer-events-none absolute -right-12 -top-12 size-56 rounded-full bg-brand/20 blur-2xl"
+          className="pointer-events-none absolute inset-0 opacity-25 [background-image:radial-gradient(rgba(255,255,255,0.35)_1px,transparent_1px)] [background-size:22px_22px] hc:hidden"
         />
-        <div
+        <motion.div
           aria-hidden="true"
-          className="pointer-events-none absolute right-8 bottom-6 hidden size-28 rounded-full border-4 border-brand/35 sm:block hc:hidden"
+          animate={{ x: [0, 14, 0], y: [0, -10, 0] }}
+          transition={{ duration: 9, repeat: Infinity, ease: "easeInOut" }}
+          className="pointer-events-none absolute -right-12 -top-12 size-64 rounded-full bg-cyan-400/25 blur-3xl hc:hidden"
+        />
+        <motion.div
+          aria-hidden="true"
+          animate={{ scale: [1, 1.06, 1], opacity: [0.35, 0.55, 0.35] }}
+          transition={{ duration: 6, repeat: Infinity, ease: "easeInOut" }}
+          className="pointer-events-none absolute right-8 bottom-6 hidden size-28 rounded-full border-2 border-cyan-300/40 bg-cyan-400/10 backdrop-blur-sm sm:block hc:hidden"
         />
 
         <div className="relative max-w-3xl">
-          <p className="text-sm font-semibold uppercase tracking-wider text-primary-foreground/85">
+          <span className="inline-flex items-center gap-2 rounded-full border border-white/20 bg-white/10 px-3.5 py-1 text-xs font-semibold uppercase tracking-wider text-white/95 backdrop-blur-md hc:border-border hc:bg-transparent hc:px-0 hc:text-primary-foreground">
+            <span className="size-1.5 rounded-full bg-cyan-300 hc:hidden" aria-hidden="true" />
             Secretaria Municipal de Assistência Social
-          </p>
-          <h1 className="mt-2 text-3xl font-bold text-primary-foreground sm:text-4xl">
+          </span>
+          <h1 className="mt-4 text-3xl font-bold tracking-tight text-white sm:text-4xl hc:text-primary-foreground">
             Bem-vindo(a) ao Sistema Integrado SMAS-Rio
           </h1>
-          <p className="mt-3 text-lg text-primary-foreground/90">
+          <p className="mt-3 text-lg text-white/85 hc:text-primary-foreground/90">
             Acesso centralizado a painéis de monitoramento, formulários, bases de dados e documentação técnica.
           </p>
+          <div className="mt-6 flex flex-wrap gap-2 hc:hidden">
+            {sections.map((section) => (
+              <Link
+                key={section.id}
+                href={section.href}
+                className="inline-flex min-h-9 items-center gap-1.5 rounded-full border border-white/15 bg-white/10 px-3.5 py-1.5 text-xs font-semibold text-white/95 backdrop-blur-md transition-all hover:border-white/35 hover:bg-white/20"
+              >
+                <span>{section.shortTitle}</span>
+                <ArrowRight className="size-3.5" aria-hidden="true" />
+              </Link>
+            ))}
+          </div>
         </div>
-      </section>
+      </motion.section>
 
       <SectionHeading
         title="Áreas de atuação"
@@ -58,7 +89,21 @@ export function HomePage() {
           if (pid === partition.id) return true
           return partitionIndex === 0 && !knownPartitionIds.has(pid)
         })
-        if (partitionSections.length === 0) return null
+        const filterOptions = partition.filterOptions?.filter((opt) => opt.trim().length > 0) ?? []
+        const hasFilter = filterOptions.length > 0
+        const activeFilter = hasFilter
+          ? (selectedFilters[partition.id] && filterOptions.includes(selectedFilters[partition.id])
+              ? selectedFilters[partition.id]
+              : filterOptions[0])
+          : ""
+        const visibleSections = hasFilter
+          ? partitionSections.filter((section) => {
+              const fv = "filterValue" in section ? section.filterValue : undefined
+              return !fv || fv === activeFilter
+            })
+          : partitionSections
+
+        if (partitionSections.length === 0 && !hasFilter) return null
 
         const cols = partition.gridColumns ?? config.gridColumns
         const gridClass = cols === 1
@@ -77,26 +122,48 @@ export function HomePage() {
         const cardClass = pLayout === "compact"
           ? "divide-y divide-border"
           : ""
-        const showHeader = homePartitions.length > 1 && partition.showTitle !== false
+        const showHeader = partition.showTitle !== false
 
         return (
           <div
             key={partition.id}
             className={partitionIndex === 0 ? "" : showHeader ? "mt-10" : "mt-6"}
           >
-            {showHeader && <SectionHeading title={partition.title} className="mb-5" />}
+            {(showHeader || hasFilter) && (
+              <div className="mb-5 flex flex-col gap-4 sm:flex-row sm:items-end sm:justify-between">
+                {showHeader ? (
+                  <SectionHeading title={partition.title} className="mb-0 mt-0 flex-1" />
+                ) : (
+                  <div />
+                )}
+                {hasFilter && (
+                  <SegmentedControl
+                    label={partition.filterLabel?.trim() || "Filtro"}
+                    options={filterOptions}
+                    value={activeFilter}
+                    onChange={(nextValue) =>
+                      setSelectedFilters((prev) => ({ ...prev, [partition.id]: nextValue }))
+                    }
+                  />
+                )}
+              </div>
+            )}
             <div className={`grid gap-6 ${gridClass}`}>
-              {partitionSections.map((section) => {
+              {visibleSections.map((section, sectionIdx) => {
           const SectionIcon = "icon" in section && typeof section.icon === "string" ? getIcon(section.icon) : section.icon
           return (
-            <section
+            <motion.section
               key={section.id}
               aria-labelledby={`home-section-${section.id}`}
-              className={`flex flex-col justify-between ${radiusClass} border border-border bg-card ${layoutClass} shadow-sm hc:border-2`}
+              initial={{ opacity: 0, y: 14 }}
+              animate={{ opacity: 1, y: 0 }}
+              transition={{ ...SNAPPY_SPRING, delay: sectionIdx * 0.04 }}
+              whileHover={{ y: -4 }}
+              className={`group flex flex-col justify-between ${radiusClass} border border-border/90 bg-card/95 ${layoutClass} shadow-[0_4px_20px_-8px_rgba(15,28,46,0.08)] ring-1 ring-black/[0.02] transition-all duration-200 hover:border-primary/40 hover:shadow-[0_16px_36px_-12px_rgba(0,107,153,0.18)] dark:ring-white/[0.04] hc:border-2 hc:bg-card hc:shadow-none`}
             >
               <div>
                 <div className="flex items-start gap-4">
-                  <div className="flex size-12 shrink-0 items-center justify-center rounded-xl bg-accent text-accent-foreground hc:border hc:border-border">
+                  <div className="flex size-12 shrink-0 items-center justify-center rounded-xl bg-gradient-to-br from-accent to-accent/60 text-accent-foreground shadow-sm transition-transform duration-200 group-hover:scale-105 hc:border hc:border-border hc:bg-none">
                     <SectionIcon className="size-6" aria-hidden="true" />
                   </div>
                   <div className="min-w-0 flex-1">
@@ -193,7 +260,7 @@ export function HomePage() {
                   <ArrowRight className="size-4" aria-hidden="true" />
                 </Link>
               </div>
-            </section>
+            </motion.section>
           )
         })}
             </div>

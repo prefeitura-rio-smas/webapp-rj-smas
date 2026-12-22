@@ -1,5 +1,9 @@
+"use client"
+
 import Link from "next/link"
+import { motion } from "framer-motion"
 import { ArrowRight, ExternalLink, type LucideIcon } from "lucide-react"
+import { SNAPPY_SPRING } from "@/components/motion/primitives"
 import { cn } from "@/lib/utils"
 
 interface LinkCardProps {
@@ -10,6 +14,7 @@ interface LinkCardProps {
   icon: LucideIcon
   badge?: string
   highlighted?: boolean
+  comingSoon?: boolean
 }
 
 export function LinkCard({
@@ -20,20 +25,21 @@ export function LinkCard({
   icon: Icon,
   badge,
   highlighted = false,
+  comingSoon = false,
 }: LinkCardProps) {
-  const isDisabled = !href
+  const isDisabled = comingSoon || !href?.trim()
 
   const cardClasses = cn(
-    "group relative flex h-full items-start gap-4 rounded-2xl border border-border bg-card p-5 shadow-sm transition-colors sm:p-6 hc:border-2",
+    "group relative flex h-full items-start gap-4 rounded-2xl border border-border/90 bg-card/95 p-5 shadow-[0_4px_20px_-8px_rgba(15,28,46,0.08)] ring-1 ring-black/[0.02] transition-all duration-200 sm:p-6 dark:ring-white/[0.04] hc:border-2 hc:bg-card hc:shadow-none",
     isDisabled
       ? "cursor-not-allowed opacity-70"
-      : "hover:border-primary/50 hover:shadow-md",
+      : "hover:border-primary/45 hover:shadow-[0_16px_36px_-12px_rgba(0,107,153,0.18)]",
     highlighted && !isDisabled && "border-primary/40 bg-accent/30",
   )
 
   const content = (
     <>
-      <div className="flex size-12 shrink-0 items-center justify-center rounded-xl bg-accent text-accent-foreground hc:border hc:border-border">
+      <div className="flex size-12 shrink-0 items-center justify-center rounded-xl bg-gradient-to-br from-accent to-accent/60 text-accent-foreground shadow-sm transition-transform duration-200 group-hover:scale-105 hc:border hc:border-border hc:bg-none">
         <Icon className="size-6" aria-hidden="true" />
       </div>
 
@@ -58,7 +64,7 @@ export function LinkCard({
       </div>
 
       {!isDisabled && (
-        <span className="absolute right-5 top-5 text-muted-foreground transition-colors group-hover:text-accent-foreground sm:right-6 sm:top-6">
+        <span className="absolute right-5 top-5 text-muted-foreground transition-transform duration-200 group-hover:translate-x-0.5 group-hover:text-accent-foreground sm:right-6 sm:top-6">
           {external ? (
             <>
               <ExternalLink className="size-5" aria-hidden="true" />
@@ -82,20 +88,30 @@ export function LinkCard({
 
   if (external) {
     return (
-      <a
+      <motion.a
         href={href}
         target="_blank"
         rel="noopener noreferrer"
+        whileHover={{ y: -3 }}
+        whileTap={{ scale: 0.99 }}
+        transition={SNAPPY_SPRING}
         className={cardClasses}
       >
         {content}
-      </a>
+      </motion.a>
     )
   }
 
   return (
-    <Link href={href} className={cardClasses}>
-      {content}
-    </Link>
+    <motion.div
+      whileHover={{ y: -3 }}
+      whileTap={{ scale: 0.99 }}
+      transition={SNAPPY_SPRING}
+      className="h-full"
+    >
+      <Link href={href} className={cardClasses}>
+        {content}
+      </Link>
+    </motion.div>
   )
 }

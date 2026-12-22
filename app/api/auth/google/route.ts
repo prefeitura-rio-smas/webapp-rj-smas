@@ -6,13 +6,13 @@ import { createSession, ensureUser, SESSION_COOKIE, SESSION_TTL_SECONDS } from "
 export async function POST(request: NextRequest) {
   const clientId = process.env.GOOGLE_CLIENT_ID
   if (!clientId) {
-    return NextResponse.json({ error: "Login institucional nao configurado." }, { status: 503 })
+    return NextResponse.json({ error: "Login institucional não configurado." }, { status: 503 })
   }
 
   const body = await request.json().catch(() => null) as { credential?: string } | null
   const credential = body?.credential
   if (!credential || credential.length > 4096) {
-    return NextResponse.json({ error: "Credencial invalida." }, { status: 400 })
+    return NextResponse.json({ error: "Credencial inválida." }, { status: 400 })
   }
 
   try {
@@ -22,7 +22,7 @@ export async function POST(request: NextRequest) {
     })
     const payload = ticket.getPayload()
     if (!payload?.email || !payload.email_verified) {
-      return NextResponse.json({ error: "E-mail nao verificado pelo Google." }, { status: 403 })
+      return NextResponse.json({ error: "E-mail não verificado pelo Google." }, { status: 403 })
     }
 
     const email = payload.email.trim().toLowerCase()
@@ -35,7 +35,7 @@ export async function POST(request: NextRequest) {
       .map((item) => item.trim().toLowerCase())
       .filter(Boolean)
     if (!configuredWhitelist.includes(email)) {
-      return NextResponse.json({ error: "Esta conta nao possui acesso a configuracao." }, { status: 403 })
+      return NextResponse.json({ error: "Esta conta não possui acesso à configuração." }, { status: 403 })
     }
 
     const user = ensureUser(email, payload.name)
@@ -54,6 +54,6 @@ export async function POST(request: NextRequest) {
 
     return NextResponse.json({ email: user.email, name: user.name, role: user.role })
   } catch {
-    return NextResponse.json({ error: "Nao foi possivel validar o login do Google." }, { status: 401 })
+    return NextResponse.json({ error: "Não foi possível validar o login do Google." }, { status: 401 })
   }
 }

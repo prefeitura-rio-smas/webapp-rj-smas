@@ -7,7 +7,7 @@ export async function GET() {
   const token = cookieStore.get(SESSION_COOKIE)?.value
   const user = getSessionUser(token)
   if (!user) {
-    return NextResponse.json({ error: "Nao autenticado." }, { status: 401 })
+    return NextResponse.json({ error: "Não autenticado." }, { status: 401 })
   }
   return NextResponse.json(user)
 }

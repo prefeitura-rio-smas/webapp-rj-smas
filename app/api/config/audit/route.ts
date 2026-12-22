@@ -6,7 +6,7 @@ export async function GET() {
   const cookieStore = await cookies()
   const user = getSessionUser(cookieStore.get(SESSION_COOKIE)?.value)
   if (!user || user.email !== "gdados.smas@prefeitura.rio") {
-    return NextResponse.json({ error: "Sem acesso a configuracao." }, { status: 403 })
+    return NextResponse.json({ error: "Sem acesso à configuração." }, { status: 403 })
   }
 
   const rows = getAuthDb().prepare(`

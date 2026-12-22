@@ -215,13 +215,26 @@ function normalizeConfig(raw: unknown) {
     ? (value.pages ?? []).map((savedPage) => ({
         ...savedPage,
         partitions: Array.isArray(savedPage.partitions)
-          ? savedPage.partitions.map((partition) => ({
-              id: partition.id,
-              title: partition.title,
-              showTitle: partition.showTitle ?? (partition.id !== "geral"),
-              layout: (partition as { layout?: "cards" | "compact" | "wide" }).layout ?? "cards",
-              gridColumns: (partition as { gridColumns?: 1 | 2 | 3 | 4 }).gridColumns ?? 2,
-            }))
+          ? savedPage.partitions.map((partition) => {
+              const p = partition as {
+                id: string
+                title: string
+                showTitle?: boolean
+                layout?: "cards" | "compact" | "wide"
+                gridColumns?: 1 | 2 | 3 | 4
+                filterLabel?: string
+                filterOptions?: string[]
+              }
+              return {
+                id: p.id,
+                title: p.title,
+                showTitle: p.showTitle ?? (p.id !== "geral"),
+                layout: p.layout ?? "cards",
+                gridColumns: p.gridColumns ?? 2,
+                ...(p.filterLabel ? { filterLabel: p.filterLabel } : {}),
+                ...(Array.isArray(p.filterOptions) && p.filterOptions.length > 0 ? { filterOptions: p.filterOptions } : {}),
+              }
+            })
           : [{ id: "geral", title: "Geral", showTitle: false, layout: "cards" as const, gridColumns: 2 as const }],
         items: Array.isArray(savedPage.items)
           ? savedPage.items.map((item) => ({
@@ -242,25 +255,43 @@ function normalizeConfig(raw: unknown) {
     accentColor: (raw as { accentColor?: unknown }).accentColor ?? "#006B99",
     surfaceColor: (raw as { surfaceColor?: unknown }).surfaceColor ?? "#FFFFFF",
     cornerRadius: (raw as { cornerRadius?: unknown }).cornerRadius ?? "large",
+    sharedItems: Array.isArray((raw as { sharedItems?: unknown }).sharedItems)
+      ? (raw as { sharedItems: unknown[] }).sharedItems
+      : [],
     partitions: Array.isArray((raw as { partitions?: unknown }).partitions)
-      ? (raw as { partitions: Array<{ id: string; title: string; showTitle?: boolean; layout?: "cards" | "compact" | "wide"; gridColumns?: 1 | 2 | 3 | 4 }> }).partitions.map((partition) => ({
+      ? (raw as { partitions: Array<{ id: string; title: string; showTitle?: boolean; layout?: "cards" | "compact" | "wide"; gridColumns?: 1 | 2 | 3 | 4; filterLabel?: string; filterOptions?: string[] }> }).partitions.map((partition) => ({
           id: partition.id,
           title: partition.title,
           showTitle: partition.showTitle ?? (partition.id !== "geral"),
           layout: partition.layout ?? "cards",
           gridColumns: partition.gridColumns ?? 2,
+          ...(partition.filterLabel ? { filterLabel: partition.filterLabel } : {}),
+          ...(Array.isArray(partition.filterOptions) && partition.filterOptions.length > 0 ? { filterOptions: partition.filterOptions } : {}),
         }))
       : [{ id: "geral", title: "Geral", showTitle: false, layout: "cards" as const, gridColumns: 2 as const }],
     sections: value.sections.map((section) => ({
       ...section,
       partitions: Array.isArray(section.partitions)
-        ? section.partitions.map((partition) => ({
-            id: partition.id,
-            title: partition.title,
-            showTitle: (partition as { showTitle?: boolean }).showTitle ?? (partition.id !== "geral"),
-            layout: (partition as { layout?: "cards" | "compact" | "wide" }).layout ?? "cards",
-            gridColumns: (partition as { gridColumns?: 1 | 2 | 3 | 4 }).gridColumns ?? 2,
-          }))
+        ? section.partitions.map((partition) => {
+            const p = partition as {
+              id: string
+              title: string
+              showTitle?: boolean
+              layout?: "cards" | "compact" | "wide"
+              gridColumns?: 1 | 2 | 3 | 4
+              filterLabel?: string
+              filterOptions?: string[]
+            }
+            return {
+              id: p.id,
+              title: p.title,
+              showTitle: p.showTitle ?? (p.id !== "geral"),
+              layout: p.layout ?? "cards",
+              gridColumns: p.gridColumns ?? 2,
+              ...(p.filterLabel ? { filterLabel: p.filterLabel } : {}),
+              ...(Array.isArray(p.filterOptions) && p.filterOptions.length > 0 ? { filterOptions: p.filterOptions } : {}),
+            }
+          })
         : [{ id: "geral", title: "Geral", showTitle: false, layout: "cards" as const, gridColumns: 2 as const }],
       partitionId: section.partitionId ?? "geral",
       items: section.items.map((item) => {
@@ -299,14 +330,14 @@ export async function GET() {
 export async function PUT(request: NextRequest) {
   const cookieStore = await cookies()
   const user = getSessionUser(cookieStore.get(SESSION_COOKIE)?.value)
-  if (!user) return NextResponse.json({ error: "Nao autenticado." }, { status: 401 })
+  if (!user) return NextResponse.json({ error: "Não autenticado." }, { status: 401 })
   if (user.email !== "gdados.smas@prefeitura.rio") {
-    return NextResponse.json({ error: "Sem acesso a configuracao." }, { status: 403 })
+    return NextResponse.json({ error: "Sem acesso à configuração." }, { status: 403 })
   }
 
   const value = await request.json().catch(() => null)
   if (!value || typeof value !== "object" || !Array.isArray(value.sections)) {
-    return NextResponse.json({ error: "Configuracao invalida." }, { status: 400 })
+    return NextResponse.json({ error: "Configuração inválida." }, { status: 400 })
   }
 
   const db = getAuthDb()
