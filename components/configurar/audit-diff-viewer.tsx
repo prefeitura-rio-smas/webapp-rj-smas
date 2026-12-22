@@ -1,7 +1,7 @@
 "use client"
 
 import { useMemo, useState } from "react"
-import { ArrowRight, ChevronDown, ChevronLeft, ChevronRight, Clock, Minus, Pencil, Plus, Search, X } from "lucide-react"
+import { ArrowRight, Check, ChevronDown, ChevronLeft, ChevronRight, Clock, Minus, Pencil, Plus, RotateCcw, Search, X } from "lucide-react"
 import type { ConfigLink, ConfigPage, ConfigSection, Partition, SiteConfig } from "@/lib/site-config"
 
 export type AuditRow = {
@@ -11,6 +11,8 @@ export type AuditRow = {
   before_json: string | null
   after_json: string
   created_at: number
+  restored_at?: number | null
+  restored_by?: string | null
 }
 
 type DiffChange = {
@@ -370,10 +372,17 @@ type KindFilter = "all" | "added" | "modified" | "removed"
 const ROWS_PER_PAGE = 6
 const CHANGES_PER_PAGE = 8
 
-export function AuditDiffList({ rows }: { rows: AuditRow[] }) {
+export function AuditDiffList({
+  rows,
+  onRestore,
+}: {
+  rows: AuditRow[]
+  onRestore?: (row: AuditRow) => void
+}) {
   const [expandedId, setExpandedId] = useState<number | null>(rows[0]?.id ?? null)
   const [searchQuery, setSearchQuery] = useState("")
   const [kindFilter, setKindFilter] = useState<KindFilter>("all")
+  const [dateFilter, setDateFilter] = useState("")
   const [page, setPage] = useState(1)
 
   const parsedRows = useMemo(
@@ -389,6 +398,15 @@ export function AuditDiffList({ rows }: { rows: AuditRow[] }) {
     const q = searchQuery.trim().toLowerCase()
     return parsedRows
       .map(({ row, changes }) => {
+        if (dateFilter) {
+          const d = new Date(row.created_at * 1000)
+          const yyyy = d.getFullYear()
+          const mm = String(d.getMonth() + 1).padStart(2, "0")
+          const dd = String(d.getDate()).padStart(2, "0")
+          if (`${yyyy}-${mm}-${dd}` !== dateFilter) {
+            return { row, allChanges: changes, matchingChanges: [], keep: false }
+          }
+        }
         const matchingChanges = changes.filter((ch) => {
           if (kindFilter !== "all" && ch.kind !== kindFilter) return false
           if (!q) return true
@@ -407,7 +425,7 @@ export function AuditDiffList({ rows }: { rows: AuditRow[] }) {
         return { row, allChanges: changes, matchingChanges, keep }
       })
       .filter((entry) => entry.keep)
-  }, [parsedRows, searchQuery, kindFilter])
+  }, [parsedRows, searchQuery, kindFilter, dateFilter])
 
   const totalPages = Math.max(1, Math.ceil(filteredRows.length / ROWS_PER_PAGE))
   const currentPage = Math.min(page, totalPages)
@@ -451,7 +469,35 @@ export function AuditDiffList({ rows }: { rows: AuditRow[] }) {
           )}
         </div>
 
-        <div className="flex flex-wrap items-center gap-1 rounded-lg border border-slate-200 bg-slate-50 p-1">
+        <div className="flex flex-wrap items-center gap-2">
+          <div className="relative flex items-center">
+            <input
+              type="date"
+              value={dateFilter}
+              onChange={(e) => {
+                setDateFilter(e.target.value)
+                setPage(1)
+              }}
+              aria-label="Filtrar por data"
+              title="Filtrar por data"
+              className="h-9 rounded-lg border border-slate-200 bg-white px-2.5 text-xs font-medium text-slate-700"
+            />
+            {dateFilter && (
+              <button
+                type="button"
+                onClick={() => {
+                  setDateFilter("")
+                  setPage(1)
+                }}
+                title="Limpar filtro de data"
+                aria-label="Limpar filtro de data"
+                className="ml-1 flex size-7 items-center justify-center rounded-md border border-slate-200 text-slate-400 hover:bg-slate-50 hover:text-slate-700"
+              >
+                <X className="size-3.5" />
+              </button>
+            )}
+          </div>
+          <div className="flex flex-wrap items-center gap-1 rounded-lg border border-slate-200 bg-slate-50 p-1">
           {(
             [
               ["all", "Todos"],
@@ -476,6 +522,7 @@ export function AuditDiffList({ rows }: { rows: AuditRow[] }) {
               {label}
             </button>
           ))}
+          </div>
         </div>
       </div>
 
@@ -494,6 +541,7 @@ export function AuditDiffList({ rows }: { rows: AuditRow[] }) {
                 visibleChanges={searchQuery || kindFilter !== "all" ? matchingChanges : allChanges}
                 expanded={expandedId === row.id}
                 onToggle={() => setExpandedId((prev) => (prev === row.id ? null : row.id))}
+                onRestore={onRestore}
               />
             ))}
           </div>
@@ -540,12 +588,14 @@ function AuditRowCard({
   visibleChanges,
   expanded,
   onToggle,
+  onRestore,
 }: {
   row: AuditRow
   allChanges: DiffChange[]
   visibleChanges: DiffChange[]
   expanded: boolean
   onToggle: () => void
+  onRestore?: (row: AuditRow) => void
 }) {
   const [innerPage, setInnerPage] = useState(1)
   const addedCount = allChanges.filter((c) => c.kind === "added").length
@@ -595,9 +645,43 @@ function AuditRowCard({
             <span>Registrado em: <strong className="font-semibold text-slate-700">{new Date(row.created_at * 1000).toLocaleString("pt-BR")}</strong></span>
           </p>
         </div>
-        <ChevronDown
-          className={`size-4 shrink-0 text-slate-400 transition-transform duration-200 ${expanded ? "rotate-180" : ""}`}
-        />
+        <div className="flex shrink-0 items-center gap-2">
+          {row.restored_at ? (
+            <span
+              title={row.restored_by ? `Restaurado por ${row.restored_by}` : "Versão restaurada"}
+              className="inline-flex h-8 items-center gap-1.5 rounded-lg border border-emerald-200 bg-emerald-50 px-2.5 text-[11px] font-bold text-emerald-700 dark:border-emerald-800 dark:text-emerald-300"
+            >
+              <Check className="size-3.5" />
+              <span>Restaurado em {new Date(row.restored_at * 1000).toLocaleString("pt-BR")}</span>
+            </span>
+          ) : (
+            onRestore && (
+              <span
+                role="button"
+                tabIndex={0}
+                onClick={(e) => {
+                  e.stopPropagation()
+                  onRestore(row)
+                }}
+                onKeyDown={(e) => {
+                  if (e.key === "Enter" || e.key === " ") {
+                    e.preventDefault()
+                    e.stopPropagation()
+                    onRestore(row)
+                  }
+                }}
+                title="Restaurar esta versão"
+                className="inline-flex h-8 items-center gap-1.5 rounded-lg border border-slate-200 bg-white px-2.5 text-[11px] font-bold text-slate-700 hover:border-[#006B99] hover:bg-sky-50 hover:text-[#006B99]"
+              >
+                <RotateCcw className="size-3.5" />
+                <span className="hidden sm:inline">Restaurar</span>
+              </span>
+            )
+          )}
+          <ChevronDown
+            className={`size-4 shrink-0 text-slate-400 transition-transform duration-200 ${expanded ? "rotate-180" : ""}`}
+          />
+        </div>
       </button>
 
       {expanded && (

@@ -352,10 +352,12 @@ export async function PUT(request: NextRequest) {
       VALUES ('site', ?, ?, ?)
       ON CONFLICT(key) DO UPDATE SET value = excluded.value, updated_by = excluded.updated_by, updated_at = excluded.updated_at
     `).run(afterJson, user.email, now)
-    db.prepare(`
-      INSERT INTO audit_log (action, entity, entity_id, actor_email, before_json, after_json, created_at)
-      VALUES ('update', 'site_config', 'site', ?, ?, ?, ?)
-    `).run(user.email, before?.value ?? null, afterJson, now)
+    if ((before?.value ?? null) !== afterJson) {
+      db.prepare(`
+        INSERT INTO audit_log (action, entity, entity_id, actor_email, before_json, after_json, created_at)
+        VALUES ('update', 'site_config', 'site', ?, ?, ?, ?)
+      `).run(user.email, before?.value ?? null, afterJson, now)
+    }
     db.exec("COMMIT")
   } catch (error) {
     db.exec("ROLLBACK")

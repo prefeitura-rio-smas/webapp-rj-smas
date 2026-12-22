@@ -6,6 +6,7 @@ import {
   ChevronDown,
   ChevronRight,
   Copy,
+  Download,
   Edit3,
   ExternalLink,
   GitBranch,
@@ -25,6 +26,7 @@ import {
   SlidersHorizontal,
   Sun,
   Trash2,
+  Upload,
   X,
 } from "lucide-react"
 import Link from "next/link"
@@ -76,6 +78,12 @@ export default function ConfigurarPage() {
   const [selectedSection, setSelectedSection] = useState(0)
   const [saving, setSaving] = useState(false)
   const [message, setMessage] = useState("")
+
+  useEffect(() => {
+    if (!message) return
+    const timer = window.setTimeout(() => setMessage(""), 4000)
+    return () => window.clearTimeout(timer)
+  }, [message])
   const [draggedSection, setDraggedSection] = useState<number | null>(null)
   const [device, setDevice] = useState<"desktop" | "tablet" | "mobile">("desktop")
   const [selectedPage, setSelectedPage] = useState("/")
@@ -1261,9 +1269,114 @@ export default function ConfigurarPage() {
 
       {tab === "audit" && (
         <section className="mx-auto max-w-5xl p-4 lg:p-8">
-          <h2 className="text-xl font-bold">Histórico de configurações</h2>
-          <p className="mt-1 text-sm text-slate-500">Registro detalhado de cada campo alterado antes e depois de salvar.</p>
-          <AuditDiffList rows={audit} />
+          <div className="flex flex-wrap items-end justify-between gap-4">
+            <div>
+              <h2 className="text-xl font-bold">Histórico de configurações</h2>
+              <p className="mt-1 text-sm text-slate-500">Registro detalhado de cada campo alterado antes e depois de salvar.</p>
+            </div>
+            <div className="flex flex-wrap items-center gap-2">
+              <button
+                type="button"
+                onClick={() => {
+                  const blob = new Blob([JSON.stringify(config, null, 2)], { type: "application/json;charset=utf-8" })
+                  const url = URL.createObjectURL(blob)
+                  const a = document.createElement("a")
+                  a.href = url
+                  a.download = `smas-config-${new Date().toISOString().slice(0, 10)}.json`
+                  a.click()
+                  URL.revokeObjectURL(url)
+                  setMessage("Backup JSON exportado.")
+                }}
+                className="inline-flex min-h-9 items-center gap-1.5 rounded-lg border border-slate-200 bg-white px-3 text-xs font-bold text-slate-700 hover:border-[#006B99] hover:text-[#006B99]"
+              >
+                <Download className="size-3.5" />
+                Exportar .json
+              </button>
+              <button
+                type="button"
+                onClick={() => {
+                  const escaped = JSON.stringify(config).replace(/'/g, "''")
+                  const sql = `-- Backup SMAS-Rio (${new Date().toISOString()})\n\nCREATE TABLE IF NOT EXISTS site_config (\n  key TEXT PRIMARY KEY,\n  value TEXT NOT NULL,\n  updated_by TEXT NOT NULL,\n  updated_at INTEGER NOT NULL\n);\n\nINSERT INTO site_config (key, value, updated_by, updated_at)\nVALUES ('site', '${escaped}', 'gdados.smas@prefeitura.rio', ${Math.floor(Date.now() / 1000)})\nON CONFLICT(key) DO UPDATE SET\n  value = excluded.value,\n  updated_by = excluded.updated_by,\n  updated_at = excluded.updated_at;\n`
+                  const blob = new Blob([sql], { type: "application/sql;charset=utf-8" })
+                  const url = URL.createObjectURL(blob)
+                  const a = document.createElement("a")
+                  a.href = url
+                  a.download = `smas-boot-${new Date().toISOString().slice(0, 10)}.sql`
+                  a.click()
+                  URL.revokeObjectURL(url)
+                  setMessage("Backup SQL exportado.")
+                }}
+                className="inline-flex min-h-9 items-center gap-1.5 rounded-lg border border-slate-200 bg-white px-3 text-xs font-bold text-slate-700 hover:border-[#006B99] hover:text-[#006B99]"
+              >
+                <Download className="size-3.5" />
+                Exportar .sql
+              </button>
+              <label className="inline-flex min-h-9 cursor-pointer items-center gap-1.5 rounded-lg border border-slate-200 bg-white px-3 text-xs font-bold text-slate-700 hover:border-[#006B99] hover:text-[#006B99]">
+                <Upload className="size-3.5" />
+                Importar .json
+                <input
+                  type="file"
+                  accept="application/json,.json"
+                  className="hidden"
+                  onChange={async (event) => {
+                    const file = event.target.files?.[0]
+                    event.target.value = ""
+                    if (!file) return
+                    try {
+                      const parsed = JSON.parse(await file.text()) as SiteConfig
+                      if (!Array.isArray(parsed.sections)) {
+                        setMessage("Arquivo JSON inválido: campo 'sections' ausente.")
+                        return
+                      }
+                      setPendingDelete({
+                        title: "Importar configuração do arquivo?",
+                        description: `Isso substituirá a configuração atual em edição pelo arquivo "${file.name}". Clique em Salvar depois para publicar no banco.`,
+                        onConfirm: () => {
+                          setConfig(parsed)
+                          setMessage(`Configuração importada de "${file.name}". Clique em Salvar para gravar no banco.`)
+                        },
+                      })
+                    } catch {
+                      setMessage("Não foi possível ler o arquivo JSON.")
+                    }
+                  }}
+                />
+              </label>
+            </div>
+          </div>
+          <AuditDiffList
+            rows={audit}
+            onRestore={(row) => {
+              const dateLabel = new Date(row.created_at * 1000).toLocaleString("pt-BR")
+              setPendingDelete({
+                title: `Restaurar versão de ${dateLabel}?`,
+                description: `O sistema voltará exatamente para o estado salvo por ${row.actor_email} nessa data e este registro será marcado com a data da restauração.`,
+                onConfirm: async () => {
+                  try {
+                    setSaving(true)
+                    const res = await fetch("/api/config/restore", {
+                      method: "POST",
+                      headers: { "Content-Type": "application/json" },
+                      body: JSON.stringify({ auditId: row.id }),
+                    })
+                    if (!res.ok) {
+                      setMessage("Erro ao restaurar versão.")
+                      return
+                    }
+                    const payload = (await res.json()) as { config: SiteConfig }
+                    setConfig(payload.config)
+                    setBaseline(payload.config)
+                    syncConfig(payload.config)
+                    const auditRes = await fetch("/api/config/audit")
+                    if (auditRes.ok) setAudit(await auditRes.json())
+                    setMessage(`Versão de ${dateLabel} restaurada e publicada no banco.`)
+                  } finally {
+                    setSaving(false)
+                  }
+                },
+              })
+            }}
+          />
         </section>
       )}
 

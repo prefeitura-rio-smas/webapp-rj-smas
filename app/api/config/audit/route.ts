@@ -9,8 +9,17 @@ export async function GET() {
     return NextResponse.json({ error: "Sem acesso à configuração." }, { status: 403 })
   }
 
-  const rows = getAuthDb().prepare(`
-    SELECT id, action, entity, entity_id, actor_email, before_json, after_json, created_at
+  const db = getAuthDb()
+  const cols = db.prepare("PRAGMA table_info(audit_log)").all() as Array<{ name: string }>
+  if (!cols.some((c) => c.name === "restored_at")) {
+    db.exec("ALTER TABLE audit_log ADD COLUMN restored_at INTEGER")
+  }
+  if (!cols.some((c) => c.name === "restored_by")) {
+    db.exec("ALTER TABLE audit_log ADD COLUMN restored_by TEXT")
+  }
+
+  const rows = db.prepare(`
+    SELECT id, action, entity, entity_id, actor_email, before_json, after_json, created_at, restored_at, restored_by
     FROM audit_log
     WHERE entity = 'site_config'
     ORDER BY created_at DESC, id DESC
