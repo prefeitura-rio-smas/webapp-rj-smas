@@ -5,7 +5,11 @@
 
 # next.js
 /.next/
+/.next.previous/
 /out/
+
+# firebase
+/.firebase/
 
 # production
 /build
@@ -18,10 +22,14 @@ yarn-error.log*
 
 # env files
 .env*
+!.env.example
 
 # vercel
 .vercel
 
 # typescript
 *.tsbuildinfo
+data/*.sqlite
+data/*.sqlite-shm
+data/*.sqlite-wal
 next-env.d.ts
