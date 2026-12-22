@@ -7,7 +7,10 @@ import { PageHeader } from "@/components/ui-kit/page-header"
 import { SectionHeading } from "@/components/ui-kit/section-heading"
 import { CardGrid } from "@/components/ui-kit/card-grid"
 import { LinkCard } from "@/components/ui-kit/link-card"
+import { PartitionedLinks } from "@/components/ui-kit/partitioned-links"
 import { SegmentedControl } from "@/components/ui-kit/segmented-control"
+import { useConfiguredPage } from "@/components/site-config-provider"
+import { getIcon } from "@/lib/icon-map"
 
 const URLS_BY_YEAR: Record<
   string,
@@ -43,6 +46,11 @@ const URLS_BY_YEAR: Record<
 
 export function AbordagemSocialPage() {
   const [selectedYear, setSelectedYear] = useState("2025")
+  const page = useConfiguredPage(
+    "/pse/abordagem",
+    "Abordagem Social",
+    "Registro de fichas de abordagem, painéis de atendimentos por unidade e download da base.",
+  )
   const urls = URLS_BY_YEAR[selectedYear] ?? URLS_BY_YEAR["2025"]
 
   const panels = [
@@ -83,8 +91,8 @@ export function AbordagemSocialPage() {
       <PageHeader
         breadcrumbs={getBreadcrumbs("/pse/abordagem")}
         eyebrow="Proteção Social Especial"
-        title="Abordagem Social"
-        description="Registro de fichas de abordagem, painéis de atendimentos por unidade e download da base."
+        title={page.title}
+        description={page.description}
       />
 
       <div className="mb-10">
@@ -116,17 +124,25 @@ export function AbordagemSocialPage() {
         />
       </div>
 
-      <CardGrid cols={3}>
-        {panels.map((panel) => (
-          <LinkCard
-            key={panel.id}
-            title={panel.title}
-            href={panel.href}
-            external
-            icon={panel.icon}
-          />
-        ))}
-      </CardGrid>
+      {(page.partitions?.length ?? 0) > 1 ? (
+        <PartitionedLinks
+          partitions={page.partitions}
+          items={page.items}
+          defaultCols={3}
+        />
+      ) : (
+        <CardGrid cols={page.partitions?.[0]?.gridColumns ?? 3}>
+          {(page.items.length ? page.items : panels).map((panel) => (
+            <LinkCard
+              key={panel.id}
+              title={panel.title}
+              href={panel.href}
+              external={("external" in panel ? panel.external !== false : true)}
+              icon={typeof panel.icon === "string" ? getIcon(panel.icon) : getIcon("BarChart2")}
+            />
+          ))}
+        </CardGrid>
+      )}
 
       <SectionHeading title="Ferramentas" />
       <CardGrid cols={2}>

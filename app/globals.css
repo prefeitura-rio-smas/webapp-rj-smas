@@ -142,3 +142,57 @@
     }
   }
 }
+
+.dark .configurar-shell {
+  background-color: rgb(var(--background));
+  color: rgb(var(--foreground));
+}
+
+.dark .configurar-shell header,
+.dark .configurar-shell aside,
+.dark .configurar-shell .bg-white {
+  background-color: rgb(var(--card)) !important;
+  color: rgb(var(--foreground));
+}
+
+.dark .configurar-shell .bg-\[\#eef2f7\],
+.dark .configurar-shell .bg-\[\#f4f7fb\],
+.dark .configurar-shell .bg-\[\#e7edf5\] {
+  background-color: rgb(var(--background)) !important;
+}
+
+.dark .configurar-shell .bg-slate-50,
+.dark .configurar-shell .bg-slate-100 {
+  background-color: rgb(var(--surface-alt)) !important;
+}
+
+.dark .configurar-shell .bg-sky-50 {
+  background-color: rgb(var(--accent)) !important;
+}
+
+.dark .configurar-shell .border-slate-100,
+.dark .configurar-shell .border-slate-200,
+.dark .configurar-shell .border-slate-300 {
+  border-color: rgb(var(--border)) !important;
+}
+
+.dark .configurar-shell .text-slate-950,
+.dark .configurar-shell .text-slate-900,
+.dark .configurar-shell .text-slate-800,
+.dark .configurar-shell .text-slate-700 {
+  color: rgb(var(--foreground)) !important;
+}
+
+.dark .configurar-shell .text-slate-600,
+.dark .configurar-shell .text-slate-500,
+.dark .configurar-shell .text-slate-400 {
+  color: rgb(var(--muted-foreground)) !important;
+}
+
+.dark .configurar-shell input,
+.dark .configurar-shell select,
+.dark .configurar-shell textarea {
+  background-color: rgb(var(--surface-alt)) !important;
+  color: rgb(var(--foreground)) !important;
+  border-color: rgb(var(--border)) !important;
+}

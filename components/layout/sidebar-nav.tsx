@@ -6,6 +6,8 @@ import { usePathname } from "next/navigation"
 import { ChevronDown, ExternalLink, Home } from "lucide-react"
 import { HOME, NAV_SECTIONS, isActive, normalizePathname } from "@/lib/navigation"
 import { cn } from "@/lib/utils"
+import { useSiteConfig } from "@/components/site-config-provider"
+import { getIcon } from "@/lib/icon-map"
 
 interface SidebarNavProps {
   collapsed?: boolean
@@ -14,10 +16,12 @@ interface SidebarNavProps {
 
 export function SidebarNav({ collapsed = false, onNavigate }: SidebarNavProps) {
   const pathname = usePathname()
+  const { config } = useSiteConfig()
+  const sections = config.sections.length > 0 ? config.sections : NAV_SECTIONS
 
   const [openSections, setOpenSections] = useState<Record<string, boolean>>(() => {
     const initial: Record<string, boolean> = {}
-    for (const section of NAV_SECTIONS) {
+    for (const section of sections) {
       initial[section.id] = isActive(pathname, section.href)
     }
     return initial
@@ -26,14 +30,14 @@ export function SidebarNav({ collapsed = false, onNavigate }: SidebarNavProps) {
   useEffect(() => {
     setOpenSections((prev) => {
       const next = { ...prev }
-      for (const section of NAV_SECTIONS) {
+      for (const section of sections) {
         if (isActive(pathname, section.href)) {
           next[section.id] = true
         }
       }
       return next
     })
-  }, [pathname])
+  }, [pathname, config.sections])
 
   const toggleSection = (id: string) => {
     setOpenSections((prev) => ({ ...prev, [id]: !prev[id] }))
@@ -65,8 +69,8 @@ export function SidebarNav({ collapsed = false, onNavigate }: SidebarNavProps) {
 
         <div className="my-1 h-px w-8 bg-border" aria-hidden="true" />
 
-        {NAV_SECTIONS.map((section) => {
-          const Icon = section.icon
+        {sections.map((section) => {
+          const Icon = typeof section.icon === "string" ? getIcon(section.icon) : section.icon
           const active = isActive(pathname, section.href)
           return (
             <Link
@@ -122,8 +126,8 @@ export function SidebarNav({ collapsed = false, onNavigate }: SidebarNavProps) {
         </p>
 
         <ul className="space-y-1">
-          {NAV_SECTIONS.map((section) => {
-            const Icon = section.icon
+          {sections.map((section) => {
+            const Icon = typeof section.icon === "string" ? getIcon(section.icon) : section.icon
             const isOpen = Boolean(openSections[section.id])
             const sectionExactActive = normalizePathname(pathname) === section.href
             const sectionGroupActive = isActive(pathname, section.href)

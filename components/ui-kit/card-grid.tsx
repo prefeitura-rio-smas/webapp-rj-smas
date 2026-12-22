@@ -3,7 +3,7 @@ import { cn } from "@/lib/utils"
 
 interface CardGridProps {
   children: React.ReactNode
-  cols?: 2 | 3 | 4
+  cols?: 1 | 2 | 3 | 4
   className?: string
 }
 
@@ -15,6 +15,7 @@ export function CardGrid({ children, cols = 3, className }: CardGridProps) {
       role="list"
       className={cn(
         "grid gap-4 sm:gap-6",
+        cols === 1 && "grid-cols-1",
         cols === 2 && "sm:grid-cols-2",
         cols === 3 && "sm:grid-cols-2 xl:grid-cols-3",
         cols === 4 && "sm:grid-cols-2 xl:grid-cols-3 2xl:grid-cols-4",

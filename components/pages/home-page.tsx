@@ -1,9 +1,27 @@
+"use client"
+
 import Link from "next/link"
 import { ArrowRight, ExternalLink } from "lucide-react"
 import { NAV_SECTIONS } from "@/lib/navigation"
 import { SectionHeading } from "@/components/ui-kit/section-heading"
+import { useSiteConfig } from "@/components/site-config-provider"
+import { getIcon } from "@/lib/icon-map"
 
 export function HomePage() {
+  const { config } = useSiteConfig()
+  const sections = config.sections.length > 0
+    ? config.sections
+    : NAV_SECTIONS
+  const homePartitions = config.partitions?.length
+    ? config.partitions
+    : [{ id: "geral", title: "Geral", showTitle: false, layout: config.layout, gridColumns: config.gridColumns }]
+  const knownPartitionIds = new Set(homePartitions.map((p) => p.id))
+  const radiusClass = config.cornerRadius === "small"
+    ? "rounded-lg"
+    : config.cornerRadius === "medium"
+      ? "rounded-xl"
+      : "rounded-2xl"
+
   return (
     <div>
       <section className="relative overflow-hidden rounded-3xl bg-primary p-8 text-primary-foreground shadow-sm sm:p-10 hc:border-2 hc:border-border">
@@ -34,14 +52,47 @@ export function HomePage() {
         description="Escolha uma área para acessar seus sistemas, painéis e documentos."
       />
 
-      <div className="grid gap-6 lg:grid-cols-2">
-        {NAV_SECTIONS.map((section) => {
-          const SectionIcon = section.icon
+      {homePartitions.map((partition, partitionIndex) => {
+        const partitionSections = sections.filter((section) => {
+          const pid = "partitionId" in section && section.partitionId ? section.partitionId : "geral"
+          if (pid === partition.id) return true
+          return partitionIndex === 0 && !knownPartitionIds.has(pid)
+        })
+        if (partitionSections.length === 0) return null
+
+        const cols = partition.gridColumns ?? config.gridColumns
+        const gridClass = cols === 1
+          ? "lg:grid-cols-1"
+          : cols === 3
+            ? "lg:grid-cols-3"
+            : cols === 4
+              ? "lg:grid-cols-4"
+              : "lg:grid-cols-2"
+        const pLayout = partition.layout ?? config.layout
+        const layoutClass = pLayout === "compact"
+          ? "p-4"
+          : pLayout === "wide"
+            ? "p-8"
+            : "p-6"
+        const cardClass = pLayout === "compact"
+          ? "divide-y divide-border"
+          : ""
+        const showHeader = homePartitions.length > 1 && partition.showTitle !== false
+
+        return (
+          <div
+            key={partition.id}
+            className={partitionIndex === 0 ? "" : showHeader ? "mt-10" : "mt-6"}
+          >
+            {showHeader && <SectionHeading title={partition.title} className="mb-5" />}
+            <div className={`grid gap-6 ${gridClass}`}>
+              {partitionSections.map((section) => {
+          const SectionIcon = "icon" in section && typeof section.icon === "string" ? getIcon(section.icon) : section.icon
           return (
             <section
               key={section.id}
               aria-labelledby={`home-section-${section.id}`}
-              className="flex flex-col justify-between rounded-2xl border border-border bg-card p-6 shadow-sm hc:border-2"
+              className={`flex flex-col justify-between ${radiusClass} border border-border bg-card ${layoutClass} shadow-sm hc:border-2`}
             >
               <div>
                 <div className="flex items-start gap-4">
@@ -61,9 +112,9 @@ export function HomePage() {
                   </div>
                 </div>
 
-                <ul role="list" className="mt-5 divide-y divide-border border-y border-border">
+                <ul role="list" className={`mt-5 divide-y divide-border border-y border-border ${cardClass}`}>
                   {section.items.map((item) => {
-                    const ItemIcon = item.icon
+                    const ItemIcon = typeof item.icon === "string" ? getIcon(item.icon) : item.icon
                     if (!item.href) {
                       return (
                         <li key={item.id}>
@@ -145,7 +196,10 @@ export function HomePage() {
             </section>
           )
         })}
-      </div>
+            </div>
+          </div>
+        )
+      })}
     </div>
   )
 }

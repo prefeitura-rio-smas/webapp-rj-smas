@@ -18,6 +18,8 @@ import { CardGrid } from "@/components/ui-kit/card-grid"
 import { LinkCard } from "@/components/ui-kit/link-card"
 import { ActionGroupCard } from "@/components/ui-kit/action-group-card"
 import { SegmentedControl } from "@/components/ui-kit/segmented-control"
+import { useConfiguredPage } from "@/components/site-config-provider"
+import { getIcon } from "@/lib/icon-map"
 
 const urls = {
   dadosGerais2025: "https://siurb.rio/portal/apps/dashboards/74c18901ba6642f9ab90324ba5a0da3c",
@@ -105,6 +107,11 @@ const childAdolescentGroups = [
 ]
 
 export function GestaoVagasPage() {
+  const page = useConfiguredPage(
+    "/pse/gestao",
+    "Gestão de Vagas",
+    "Monitoramento de vagas, ocupação nas unidades de acolhimento e base de dados.",
+  )
   const [selectedAgeGroup, setSelectedAgeGroup] = useState("Adultos")
 
   return (
@@ -112,8 +119,8 @@ export function GestaoVagasPage() {
       <PageHeader
         breadcrumbs={getBreadcrumbs("/pse/gestao")}
         eyebrow="Proteção Social Especial"
-        title="Gestão de Vagas"
-        description="Monitoramento de vagas, ocupação nas unidades de acolhimento e base de dados."
+        title={page.title}
+        description={page.description}
       />
 
       <SectionHeading title="Dados Gerais" />
@@ -193,24 +200,20 @@ export function GestaoVagasPage() {
 
       <SectionHeading title="Ferramentas / Documentação" />
       <CardGrid cols={3}>
-        <LinkCard
-          title="Download da Base de Dados"
-          href={urls.downloadBase}
-          external
-          icon={CloudDownload}
-        />
-        <LinkCard
-          title="Instruções de Uso"
-          href={urls.instrucoes}
-          external
-          icon={BookOpen}
-        />
-        <LinkCard
-          title="Instalação do Aplicativo Survey 123"
-          href={urls.instalacao}
-          external
-          icon={Download}
-        />
+        {(page.items.length ? page.items.slice(-3) : [
+          { id: "download", title: "Download da Base de Dados", href: urls.downloadBase, description: "", external: true, targetType: "link" as const, icon: "Download" as const },
+          { id: "instrucoes", title: "Instruções de Uso", href: urls.instrucoes, description: "", external: true, targetType: "link" as const, icon: "BookText" as const },
+          { id: "instalacao", title: "Instalação do Aplicativo Survey 123", href: urls.instalacao, description: "", external: true, targetType: "link" as const, icon: "Download" as const },
+        ]).map((item) => (
+          <LinkCard
+            key={item.id}
+            title={item.title}
+            description={item.description}
+            href={item.href}
+            external={item.external !== false}
+            icon={typeof item.icon === "string" ? getIcon(item.icon) : item.icon}
+          />
+        ))}
       </CardGrid>
     </div>
   )

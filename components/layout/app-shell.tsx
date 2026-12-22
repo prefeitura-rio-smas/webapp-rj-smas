@@ -30,6 +30,22 @@ export function AppShell({ children }: { children: React.ReactNode }) {
     setMobileOpen(false)
   }, [pathname])
 
+  if (pathname === "/login") {
+    return (
+      <div className="min-h-screen bg-background text-foreground">
+        {children}
+      </div>
+    )
+  }
+
+  if (pathname === "/configurar") {
+    return (
+      <div className="min-h-screen bg-background text-foreground">
+        {children}
+      </div>
+    )
+  }
+
   const toggleCollapsed = () => {
     setCollapsed((prev) => {
       const next = !prev

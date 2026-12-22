@@ -2,6 +2,7 @@ import type React from "react"
 import type { Metadata, Viewport } from "next"
 import { PreferencesProvider } from "@/components/preferences-provider"
 import { AppShell } from "@/components/layout/app-shell"
+import { SiteConfigProvider } from "@/components/site-config-provider"
 import "./globals.css"
 
 export const metadata: Metadata = {
@@ -30,7 +31,9 @@ export default function RootLayout({ children }: { children: React.ReactNode }) 
       </head>
       <body className="min-h-screen bg-background text-foreground font-sans">
         <PreferencesProvider>
-          <AppShell>{children}</AppShell>
+          <SiteConfigProvider>
+            <AppShell>{children}</AppShell>
+          </SiteConfigProvider>
         </PreferencesProvider>
       </body>
     </html>

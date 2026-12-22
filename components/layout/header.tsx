@@ -1,7 +1,7 @@
 "use client"
 
 import Link from "next/link"
-import { Menu, Moon, Sun } from "lucide-react"
+import { Menu, Moon, Settings, Sun } from "lucide-react"
 import { usePreferences } from "@/components/preferences-provider"
 import { AccessibilityMenu } from "@/components/layout/accessibility-menu"
 
@@ -48,6 +48,14 @@ export function Header({ onOpenMobileNav }: HeaderProps) {
 
         <div className="ml-auto flex items-center gap-2">
           <AccessibilityMenu />
+          <Link
+            href="/configurar"
+            aria-label="Acessar configuração"
+            title="Configurar"
+            className="inline-flex size-11 items-center justify-center rounded-xl border border-border bg-card text-foreground transition-colors hover:bg-accent hover:text-accent-foreground hc:border-2"
+          >
+            <Settings className="size-5" aria-hidden="true" />
+          </Link>
           <button
             type="button"
             onClick={toggleTheme}
