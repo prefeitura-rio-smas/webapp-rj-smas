@@ -128,7 +128,7 @@ export function RouteFlowMap({ config, setConfig, onSelectPage, onEditInPlace, o
   const [isFullscreen, setIsFullscreen] = useState<boolean>(false)
   const [inspectedNodeId, setInspectedNodeId] = useState<string | null>(null)
   const [previewTarget, setPreviewTarget] = useState<MapPreviewTarget | null>(null)
-  const [actionsSidebarOpen, setActionsSidebarOpen] = useState<boolean>(true)
+  const [actionsSidebarOpen, setActionsSidebarOpen] = useState<boolean>(false)
 
   useEffect(() => {
     if (!isFullscreen && !previewTarget) return
