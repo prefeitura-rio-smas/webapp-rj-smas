@@ -48,6 +48,8 @@ import { SidebarOrderEditor } from "@/components/configurar/sidebar-order-editor
 import { validateSiteConfig } from "@/components/configurar/config-validator"
 import { SegmentedControl } from "@/components/ui-kit/segmented-control"
 
+const DRAFT_STORAGE_KEY = "smas-config-draft"
+
 type Tab = "editor" | "pages" | "audit" | "analytics"
 
 const PROJECT_PAGES = [
@@ -105,6 +107,7 @@ export default function ConfigurarPage() {
   const [manualOpen, setManualOpen] = useState(false)
   const [issuesModal, setIssuesModal] = useState<"inspect" | "confirm-save" | null>(null)
   const [previewFilters, setPreviewFilters] = useState<Record<string, string>>({})
+  const [pendingDraft, setPendingDraft] = useState<{ savedAt: number; config: SiteConfig } | null>(null)
   const [pendingDelete, setPendingDelete] = useState<{
     title: string
     description: string
@@ -136,6 +139,21 @@ export default function ConfigurarPage() {
           const value = await configResponse.json() as SiteConfig
           setConfig(value)
           setBaseline(JSON.parse(JSON.stringify(value)))
+          try {
+            const rawDraft = window.localStorage.getItem(DRAFT_STORAGE_KEY)
+            if (rawDraft) {
+              const parsed = JSON.parse(rawDraft) as { savedAt?: number; config?: SiteConfig }
+              if (parsed?.config && Array.isArray(parsed.config.sections)) {
+                if (JSON.stringify(parsed.config) !== JSON.stringify(value)) {
+                  setPendingDraft({ savedAt: parsed.savedAt ?? Date.now(), config: parsed.config })
+                } else {
+                  window.localStorage.removeItem(DRAFT_STORAGE_KEY)
+                }
+              }
+            }
+          } catch {
+            // Ignore malformed local draft
+          }
         }
         if (auditResponse.ok) setAudit(await auditResponse.json())
       })
@@ -164,6 +182,10 @@ export default function ConfigurarPage() {
       setConfig(savedConfig)
       setBaseline(JSON.parse(JSON.stringify(savedConfig)))
       syncConfig(savedConfig)
+      try {
+        window.localStorage.removeItem(DRAFT_STORAGE_KEY)
+      } catch {}
+      setPendingDraft(null)
       setMessage("Configuração salva e registrada no histórico.")
       const auditResponse = await fetch("/api/config/audit", { cache: "no-store" })
       if (auditResponse.ok) setAudit(await auditResponse.json())
@@ -181,6 +203,10 @@ export default function ConfigurarPage() {
 
   const resetAll = () => {
     if (baseline) setConfig(JSON.parse(JSON.stringify(baseline)))
+    try {
+      window.localStorage.removeItem(DRAFT_STORAGE_KEY)
+    } catch {}
+    setPendingDraft(null)
   }
 
   const reorderSection = (targetIndex: number, targetPartitionId?: string) => {
@@ -397,6 +423,32 @@ export default function ConfigurarPage() {
     return Boolean(config && baseline && JSON.stringify(config) !== JSON.stringify(baseline))
   }, [config, baseline])
 
+  useEffect(() => {
+    if (!config || !dirty) return
+    const timer = window.setTimeout(() => {
+      try {
+        window.localStorage.setItem(
+          DRAFT_STORAGE_KEY,
+          JSON.stringify({ savedAt: Date.now(), config }),
+        )
+        setPendingDraft(null)
+      } catch {
+        // Ignore storage quota errors
+      }
+    }, 500)
+    return () => window.clearTimeout(timer)
+  }, [config, dirty])
+
+  useEffect(() => {
+    if (!dirty) return
+    const handleBeforeUnload = (event: BeforeUnloadEvent) => {
+      event.preventDefault()
+      event.returnValue = ""
+    }
+    window.addEventListener("beforeunload", handleBeforeUnload)
+    return () => window.removeEventListener("beforeunload", handleBeforeUnload)
+  }, [dirty])
+
   const configIssues = useMemo(() => (config ? validateSiteConfig(config) : []), [config])
 
   if (!authorized || !config) {
@@ -547,6 +599,50 @@ export default function ConfigurarPage() {
           </button>
         ))}
       </nav>
+
+      <AnimatePresence>
+        {pendingDraft && (
+          <motion.div
+            initial={{ opacity: 0, y: -8 }}
+            animate={{ opacity: 1, y: 0 }}
+            exit={{ opacity: 0, y: -8 }}
+            transition={{ duration: 0.2, ease: LIQUID_EASE }}
+            className="mx-4 mt-3 flex flex-wrap items-center justify-between gap-3 rounded-lg border border-amber-300 bg-amber-50 px-3 py-2.5 text-sm text-amber-900 dark:border-amber-700/70 dark:bg-amber-950/40 dark:text-amber-200 lg:mx-6"
+          >
+            <div className="flex items-center gap-2">
+              <AlertTriangle className="size-4 shrink-0 text-amber-600 dark:text-amber-400" />
+              <span>
+                Rascunho automático não salvo encontrado ({new Date(pendingDraft.savedAt).toLocaleString("pt-BR")}).
+              </span>
+            </div>
+            <div className="flex items-center gap-2">
+              <button
+                type="button"
+                onClick={() => {
+                  setConfig(pendingDraft.config)
+                  setPendingDraft(null)
+                  setMessage("Rascunho restaurado no editor. Clique em Salvar para publicar no banco.")
+                }}
+                className="rounded-md bg-amber-600 px-3 py-1 text-xs font-bold text-white hover:bg-amber-700"
+              >
+                Restaurar rascunho
+              </button>
+              <button
+                type="button"
+                onClick={() => {
+                  try {
+                    window.localStorage.removeItem(DRAFT_STORAGE_KEY)
+                  } catch {}
+                  setPendingDraft(null)
+                }}
+                className="rounded-md border border-amber-300 bg-white px-3 py-1 text-xs font-semibold text-amber-900 hover:bg-amber-100 dark:border-amber-700 dark:bg-slate-900 dark:text-amber-200"
+              >
+                Descartar
+              </button>
+            </div>
+          </motion.div>
+        )}
+      </AnimatePresence>
 
       <AnimatePresence>
         {message && (
