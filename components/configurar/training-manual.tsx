@@ -52,7 +52,7 @@ const CHAPTERS = [
   { id: "seletores", title: "3. Seletores de abas" },
   { id: "cards", title: "4. Cards, Destaque e Em breve" },
   { id: "mapa", title: "5. Mapa de rotas e Tela cheia" },
-  { id: "publicacao", title: "6. Salvar e Auditoria" },
+  { id: "publicacao", title: "6. Salvar, Auditoria e Métricas" },
 ] as const
 
 type ChapterId = (typeof CHAPTERS)[number]["id"]
@@ -558,9 +558,9 @@ function TrainingManualBody({ standalone = false }: { standalone?: boolean }) {
             {chapter === "publicacao" && (
               <div className="space-y-5">
                 <div>
-                  <h3 className="text-lg font-bold text-slate-950">6. Salvar, Desfazer e Auditoria</h3>
+                  <h3 className="text-lg font-bold text-slate-950">6. Salvar, Rascunho, Auditoria e Métricas</h3>
                   <p className="mt-1.5 text-sm leading-relaxed text-slate-600">
-                    Todas as alterações feitas no Editor ou no Mapa ficam pendentes até você clicar em <strong>Salvar</strong> no canto superior direito.
+                    Todas as alterações feitas no Editor ou no Mapa ficam pendentes até você clicar em <strong>Salvar</strong> no canto superior direito. Enquanto edita, um rascunho automático é guardado localmente no navegador para evitar perda de trabalho.
                   </p>
                 </div>
 
@@ -577,11 +577,13 @@ function TrainingManualBody({ standalone = false }: { standalone?: boolean }) {
                 </div>
 
                 <ul className="space-y-2 text-xs leading-relaxed text-slate-600">
+                  <li><strong>Rascunho automático e aviso ao sair:</strong> qualquer edição não salva é salva localmente em rascunho no navegador; se você fechar ou recarregar a aba antes de publicar, o navegador pede confirmação e, ao voltar, oferece os botões <strong>Restaurar rascunho</strong> ou <strong>Descartar</strong>.</li>
                   <li><strong>Desfazer:</strong> descarta todas as edições não salvas e volta para a última versão gravada no banco.</li>
-                  <li><strong>Salvar:</strong> grava no SQLite (<code className="rounded bg-slate-100 px-1">data/smas.sqlite</code>), sincroniza todas as telas abertas e registra a operação na aba <strong>Auditoria</strong>.</li>
+                  <li><strong>Salvar e Validador:</strong> grava no SQLite (<code className="rounded bg-slate-100 px-1">data/smas.sqlite</code>), limpa o rascunho, sincroniza todas as telas abertas e registra a operação na aba <strong>Auditoria</strong>. Se houver links vazios ou rotas duplicadas, o botão amarelo de <strong>Alertas</strong> avisa antes de publicar.</li>
+                  <li><strong>Ordem do menu lateral (Sidebar):</strong> ao editar o <em>Início</em>, o bloco <em>Ordem do menu lateral (Sidebar)</em> na coluna direita permite subir, descer ou ocultar seções e subitens na barra lateral sem alterar os cards da página inicial.</li>
                   <li><strong>Auditoria completa e Restauração:</strong> mostra exatamente cada campo alterado (<em>Antes → Depois</em>), permite buscar por texto, filtrar por tipo ou data, clicar em <strong>Restaurar</strong> para desfazer a alteração e voltar ao estado original anterior (<em>Antes</em>, marcando a data da restauração no próprio registro sem duplicar histórico) e <strong>Exportar/Importar</strong> backups <code className="rounded bg-slate-100 px-1">.json</code> ou <code className="rounded bg-slate-100 px-1">.sql</code>.</li>
-                  <li><strong>Métricas de acesso:</strong> a aba <strong>Métricas</strong> no topo exibe o total de cliques, gráfico dos últimos 14 dias e o ranking dos painéis mais acessados pelos visitantes (com filtro de 7 dias, 30 dias ou tudo).</li>
-                  <li><strong>Portal público (busca e favoritos):</strong> os visitantes contam com a barra <em>Buscar painéis...</em> no topo, o botão de estrela nos cards para fixar <em>Meus favoritos</em> localmente no navegador (sem login) e o atalho de <em>Configurações</em> no rodapé da barra lateral.</li>
+                  <li><strong>Métricas de acesso:</strong> a aba <strong>Métricas</strong> contabiliza cliques em links externos agrupados por painel, com gráfico dos últimos 14 dias, filtro de <em>7 dias</em>, <em>30 dias</em>, <em>Tudo</em> ou <strong>Data / Período</strong> (calendário para um dia específico ou intervalo), filtro por painel ao clicar na barra, botão <strong>Copiar link</strong> no ranking, <strong>Exportar .csv</strong> e opção para zerar contadores.</li>
+                  <li><strong>Acesso restrito e portal público:</strong> a tela de login (<code className="rounded bg-slate-100 px-1">/login</code>) é restrita à equipe de dados (<code className="rounded bg-slate-100 px-1">gdados.smas@prefeitura.rio</code>). Visitantes públicos não precisam de login e contam com busca rápida no topo, botão de estrela nos cards para fixar <em>Meus favoritos</em> localmente no navegador e o atalho de <em>Configurações</em> no rodapé da barra lateral.</li>
                 </ul>
 
                 <div className="rounded-xl border border-slate-200 bg-white p-4 space-y-2.5">
