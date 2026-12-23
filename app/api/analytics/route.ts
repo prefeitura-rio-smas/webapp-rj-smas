@@ -62,15 +62,31 @@ export async function GET(request: Request) {
 
   const { searchParams } = new URL(request.url)
   const rawPeriod = searchParams.get("period")
-  const period = rawPeriod === "7d" || rawPeriod === "all" ? rawPeriod : "30d"
+  const period =
+    rawPeriod === "7d" || rawPeriod === "all" || rawPeriod === "custom" ? rawPeriod : "30d"
 
   const now = Math.floor(Date.now() / 1000)
-  const since =
+  let since =
     period === "7d"
       ? now - 7 * 86400
       : period === "30d"
         ? now - 30 * 86400
         : 0
+  let until = now
+
+  if (period === "custom") {
+    const fromParam = searchParams.get("from")?.trim() ?? ""
+    const toParam = searchParams.get("to")?.trim() ?? ""
+    if (/^\d{4}-\d{2}-\d{2}$/.test(fromParam)) {
+      const startMs = new Date(`${fromParam}T00:00:00`).getTime()
+      const endDateStr = /^\d{4}-\d{2}-\d{2}$/.test(toParam) && toParam >= fromParam ? toParam : fromParam
+      const endMs = new Date(`${endDateStr}T23:59:59`).getTime()
+      if (!Number.isNaN(startMs) && !Number.isNaN(endMs)) {
+        since = Math.floor(startMs / 1000)
+        until = Math.floor(endMs / 1000)
+      }
+    }
+  }
 
   const db = getAuthDb()
   ensurePanelClicksTable(db)
@@ -92,10 +108,10 @@ export async function GET(request: Request) {
     .prepare(
       `SELECT target_key as targetKey, title, href, source_path as sourcePath, clicked_at as clickedAt
        FROM panel_clicks
-       WHERE clicked_at >= ? AND external = 1
+       WHERE clicked_at >= ? AND clicked_at <= ? AND external = 1
        ORDER BY clicked_at DESC`,
     )
-    .all(since) as Array<{
+    .all(since, until) as Array<{
     targetKey: string
     title: string
     href: string

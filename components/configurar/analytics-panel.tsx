@@ -1,7 +1,7 @@
 "use client"
 
 import { useCallback, useEffect, useMemo, useState } from "react"
-import { BarChart3, ExternalLink, Layers, MousePointerClick, RefreshCw, Search, Trash2, TrendingUp } from "lucide-react"
+import { BarChart3, Calendar, Check, Copy, Download, ExternalLink, Layers, MousePointerClick, RefreshCw, Search, Trash2, TrendingUp, X } from "lucide-react"
 
 interface TopLinkStat {
   targetKey: string
@@ -26,7 +26,7 @@ interface DailySeriesPoint {
 }
 
 interface AnalyticsResponse {
-  period: "7d" | "30d" | "all"
+  period: "7d" | "30d" | "all" | "custom"
   totalClicks: number
   uniqueLinks: number
   byPanel: PanelBreakdownStat[]
@@ -34,41 +34,105 @@ interface AnalyticsResponse {
   dailySeries: DailySeriesPoint[]
 }
 
+function todayIsoDate(): string {
+  const now = new Date()
+  const y = now.getFullYear()
+  const m = String(now.getMonth() + 1).padStart(2, "0")
+  const d = String(now.getDate()).padStart(2, "0")
+  return `${y}-${m}-${d}`
+}
+
 export function AnalyticsPanel() {
-  const [period, setPeriod] = useState<"7d" | "30d" | "all">("30d")
+  const [period, setPeriod] = useState<"7d" | "30d" | "all" | "custom">("30d")
+  const [fromDate, setFromDate] = useState<string>(() => todayIsoDate())
+  const [toDate, setToDate] = useState<string>("")
   const [data, setData] = useState<AnalyticsResponse | null>(null)
   const [loading, setLoading] = useState(true)
   const [query, setQuery] = useState("")
+  const [selectedPanel, setSelectedPanel] = useState<string | null>(null)
   const [confirmClear, setConfirmClear] = useState(false)
   const [clearing, setClearing] = useState(false)
+  const [copiedKey, setCopiedKey] = useState<string | null>(null)
 
-  const loadAnalytics = useCallback(async (targetPeriod: "7d" | "30d" | "all") => {
-    setLoading(true)
+  const handleCopyLink = async (targetKey: string, href: string) => {
     try {
-      const res = await fetch(`/api/analytics?period=${targetPeriod}`, { cache: "no-store" })
-      if (!res.ok) return
-      const json = (await res.json()) as AnalyticsResponse
-      setData(json)
-    } finally {
-      setLoading(false)
+      await navigator.clipboard.writeText(href)
+      setCopiedKey(targetKey)
+      window.setTimeout(() => {
+        setCopiedKey((prev) => (prev === targetKey ? null : prev))
+      }, 2000)
+    } catch {
+      // Clipboard fallback ignored
     }
-  }, [])
+  }
+
+  const loadAnalytics = useCallback(
+    async (targetPeriod: "7d" | "30d" | "all" | "custom", targetFrom = fromDate, targetTo = toDate) => {
+      setLoading(true)
+      try {
+        const params = new URLSearchParams({ period: targetPeriod })
+        if (targetPeriod === "custom" && targetFrom) {
+          params.set("from", targetFrom)
+          if (targetTo) params.set("to", targetTo)
+        }
+        const res = await fetch(`/api/analytics?${params.toString()}`, { cache: "no-store" })
+        if (!res.ok) return
+        const json = (await res.json()) as AnalyticsResponse
+        setData(json)
+      } finally {
+        setLoading(false)
+      }
+    },
+    [fromDate, toDate],
+  )
 
   useEffect(() => {
-    void loadAnalytics(period)
-  }, [period, loadAnalytics])
+    void loadAnalytics(period, fromDate, toDate)
+  }, [period, fromDate, toDate, loadAnalytics])
 
   const filteredLinks = useMemo(() => {
     if (!data) return []
     const q = query.trim().toLowerCase()
-    if (!q) return data.topLinks
-    return data.topLinks.filter(
-      (item) =>
+    return data.topLinks.filter((item) => {
+      if (selectedPanel && item.panelTitle !== selectedPanel) return false
+      if (!q) return true
+      return (
         item.title.toLowerCase().includes(q) ||
         item.href.toLowerCase().includes(q) ||
-        item.panelTitle.toLowerCase().includes(q),
+        item.panelTitle.toLowerCase().includes(q)
+      )
+    })
+  }, [data, query, selectedPanel])
+
+  const exportCsv = () => {
+    if (filteredLinks.length === 0) return
+    const escapeCell = (value: string | number) => `"${String(value).replace(/"/g, '""')}"`
+    const header = ["Posição", "Título", "Painel", "URL", "Cliques", "Último acesso"].map(escapeCell).join(";")
+    const rows = filteredLinks.map((item, idx) =>
+      [
+        idx + 1,
+        item.title,
+        item.panelTitle,
+        item.href,
+        item.clicks,
+        new Date(item.lastClickedAt * 1000).toLocaleString("pt-BR"),
+      ]
+        .map(escapeCell)
+        .join(";"),
     )
-  }, [data, query])
+    const csv = `\uFEFF${[header, ...rows].join("\n")}`
+    const blob = new Blob([csv], { type: "text/csv;charset=utf-8" })
+    const url = URL.createObjectURL(blob)
+    const a = document.createElement("a")
+    a.href = url
+    const periodTag =
+      period === "custom"
+        ? `${fromDate || "data"}${toDate && toDate !== fromDate ? `-ate-${toDate}` : ""}`
+        : period
+    a.download = `smas-metricas-${periodTag}-${new Date().toISOString().slice(0, 10)}.csv`
+    a.click()
+    URL.revokeObjectURL(url)
+  }
 
   const maxDaily = useMemo(() => {
     if (!data || data.dailySeries.length === 0) return 1
@@ -132,12 +196,38 @@ export function AnalyticsPanel() {
 
           <button
             type="button"
-            onClick={() => void loadAnalytics(period)}
+            onClick={() => {
+              if (!fromDate) setFromDate(todayIsoDate())
+              setPeriod("custom")
+            }}
+            className={`inline-flex min-h-9 items-center gap-1.5 rounded-lg border px-3 text-xs font-bold transition-colors ${
+              period === "custom"
+                ? "border-[#13335F] bg-[#13335F] text-white dark:border-sky-500 dark:bg-sky-600"
+                : "border-slate-200 bg-white text-slate-700 hover:border-[#006B99] hover:text-[#006B99] dark:border-slate-700 dark:bg-slate-900 dark:text-slate-200"
+            }`}
+          >
+            <Calendar className="size-3.5" />
+            Data / Período
+          </button>
+
+          <button
+            type="button"
+            onClick={() => void loadAnalytics(period, fromDate, toDate)}
             disabled={loading}
             className="inline-flex min-h-9 items-center gap-1.5 rounded-lg border border-slate-200 bg-white px-3 text-xs font-bold text-slate-700 hover:border-[#006B99] hover:text-[#006B99] disabled:opacity-50 dark:border-slate-700 dark:bg-slate-900 dark:text-slate-200"
           >
             <RefreshCw className={`size-3.5 ${loading ? "animate-spin" : ""}`} />
             Atualizar
+          </button>
+
+          <button
+            type="button"
+            onClick={exportCsv}
+            disabled={filteredLinks.length === 0}
+            className="inline-flex min-h-9 items-center gap-1.5 rounded-lg border border-slate-200 bg-white px-3 text-xs font-bold text-slate-700 hover:border-[#006B99] hover:text-[#006B99] disabled:opacity-40 dark:border-slate-700 dark:bg-slate-900 dark:text-slate-200"
+          >
+            <Download className="size-3.5" />
+            Exportar .csv
           </button>
 
           {!confirmClear ? (
@@ -172,6 +262,43 @@ export function AnalyticsPanel() {
           )}
         </div>
       </div>
+
+      {/* Seletor de data ou período personalizado */}
+      {period === "custom" && (
+        <div className="mt-4 flex flex-wrap items-end gap-3 rounded-xl border border-sky-200 bg-sky-50/70 p-3 dark:border-sky-800/70 dark:bg-sky-950/30">
+          <label className="text-xs font-semibold text-slate-700 dark:text-slate-200">
+            Dia ou início
+            <input
+              type="date"
+              value={fromDate}
+              onChange={(e) => setFromDate(e.target.value)}
+              className="mt-1 block h-9 rounded-lg border border-slate-200 bg-white px-2.5 text-xs font-normal text-slate-900 dark:border-slate-700 dark:bg-slate-900 dark:text-slate-100"
+            />
+          </label>
+          <label className="text-xs font-semibold text-slate-700 dark:text-slate-200">
+            Fim (opcional)
+            <input
+              type="date"
+              value={toDate}
+              min={fromDate || undefined}
+              onChange={(e) => setToDate(e.target.value)}
+              className="mt-1 block h-9 rounded-lg border border-slate-200 bg-white px-2.5 text-xs font-normal text-slate-900 dark:border-slate-700 dark:bg-slate-900 dark:text-slate-100"
+            />
+          </label>
+          {toDate && (
+            <button
+              type="button"
+              onClick={() => setToDate("")}
+              className="inline-flex h-9 items-center rounded-lg border border-slate-200 bg-white px-2.5 text-xs font-semibold text-slate-600 hover:bg-slate-100 dark:border-slate-700 dark:bg-slate-900 dark:text-slate-300"
+            >
+              Só 1 dia
+            </button>
+          )}
+          <span className="text-[11px] text-slate-500 dark:text-slate-400">
+            Deixe &quot;Fim&quot; vazio para ver apenas o dia selecionado.
+          </span>
+        </div>
+      )}
 
       {/* Cards de resumo */}
       <div className="mt-6 grid gap-4 sm:grid-cols-3">
@@ -214,15 +341,28 @@ export function AnalyticsPanel() {
       {/* Cliques por painel */}
       {data && data.byPanel.length > 0 && (
         <div className="mt-6 rounded-xl border border-slate-200 bg-white p-4 shadow-sm dark:border-slate-800 dark:bg-slate-900">
-          <div className="mb-3 flex items-center gap-2">
-            <Layers className="size-4 text-[#006B99] dark:text-sky-400" />
-            <h3 className="text-sm font-bold text-slate-900 dark:text-slate-100">Cliques por painel</h3>
+          <div className="mb-3 flex flex-wrap items-center justify-between gap-2">
+            <div className="flex items-center gap-2">
+              <Layers className="size-4 text-[#006B99] dark:text-sky-400" />
+              <h3 className="text-sm font-bold text-slate-900 dark:text-slate-100">Cliques por painel</h3>
+            </div>
+            <span className="text-[11px] text-slate-500 dark:text-slate-400">Clique em um painel para filtrar o ranking</span>
           </div>
-          <div className="space-y-3">
+          <div className="space-y-2">
             {data.byPanel.map((panel) => {
               const barPct = Math.max(4, Math.round((panel.clicks / maxPanelClicks) * 100))
+              const isSelected = selectedPanel === panel.panelTitle
               return (
-                <div key={panel.panelTitle} className="space-y-1">
+                <button
+                  key={panel.panelTitle}
+                  type="button"
+                  onClick={() => setSelectedPanel((prev) => (prev === panel.panelTitle ? null : panel.panelTitle))}
+                  className={`block w-full space-y-1 rounded-lg p-2 text-left transition-colors ${
+                    isSelected
+                      ? "bg-sky-50 ring-1 ring-[#006B99] dark:bg-sky-950/40 dark:ring-sky-500"
+                      : "hover:bg-slate-50 dark:hover:bg-slate-800/60"
+                  }`}
+                >
                   <div className="flex items-center justify-between gap-3 text-xs">
                     <span className="truncate font-semibold text-slate-800 dark:text-slate-100">{panel.panelTitle}</span>
                     <span className="shrink-0 font-bold text-slate-700 dark:text-slate-300">
@@ -235,7 +375,7 @@ export function AnalyticsPanel() {
                       style={{ width: `${barPct}%` }}
                     />
                   </div>
-                </div>
+                </button>
               )
             })}
           </div>
@@ -276,7 +416,19 @@ export function AnalyticsPanel() {
       {/* Ranking de links */}
       <div className="mt-6 rounded-xl border border-slate-200 bg-white shadow-sm dark:border-slate-800 dark:bg-slate-900">
         <div className="flex flex-wrap items-center justify-between gap-3 border-b border-slate-200 p-4 dark:border-slate-800">
-          <h3 className="text-sm font-bold text-slate-900 dark:text-slate-100">Ranking de links acessados</h3>
+          <div className="flex flex-wrap items-center gap-2">
+            <h3 className="text-sm font-bold text-slate-900 dark:text-slate-100">Ranking de links acessados</h3>
+            {selectedPanel && (
+              <button
+                type="button"
+                onClick={() => setSelectedPanel(null)}
+                className="inline-flex items-center gap-1 rounded-full bg-sky-100 px-2.5 py-0.5 text-xs font-semibold text-sky-800 hover:bg-sky-200 dark:bg-sky-900/50 dark:text-sky-200"
+              >
+                <span>Painel: {selectedPanel}</span>
+                <X className="size-3" />
+              </button>
+            )}
+          </div>
           <div className="relative w-full sm:w-64">
             <Search className="pointer-events-none absolute left-3 top-1/2 size-3.5 -translate-y-1/2 text-slate-400" />
             <input
@@ -314,8 +466,25 @@ export function AnalyticsPanel() {
                         <ExternalLink className="size-2.5" />
                         {item.panelTitle}
                       </span>
+                      <button
+                        type="button"
+                        onClick={() => void handleCopyLink(item.targetKey, item.href)}
+                        title={item.href}
+                        className="inline-flex shrink-0 items-center gap-1 rounded-md border border-slate-200 bg-slate-50 px-2 py-0.5 text-[11px] font-semibold text-slate-600 transition-colors hover:border-[#006B99] hover:bg-sky-50 hover:text-[#006B99] dark:border-slate-700 dark:bg-slate-800 dark:text-slate-300 dark:hover:border-sky-500 dark:hover:text-sky-300"
+                      >
+                        {copiedKey === item.targetKey ? (
+                          <>
+                            <Check className="size-3 text-emerald-600 dark:text-emerald-400" />
+                            <span className="text-emerald-700 dark:text-emerald-300">Copiado!</span>
+                          </>
+                        ) : (
+                          <>
+                            <Copy className="size-3" />
+                            <span>Copiar link</span>
+                          </>
+                        )}
+                      </button>
                     </div>
-                    <p className="mt-1 truncate pl-8 text-xs text-slate-500 dark:text-slate-400">{item.href}</p>
                     <div className="mt-2 pl-8">
                       <div className="h-1.5 w-full max-w-md overflow-hidden rounded-full bg-slate-100 dark:bg-slate-800">
                         <div
@@ -328,7 +497,7 @@ export function AnalyticsPanel() {
 
                   <div className="flex shrink-0 items-baseline justify-between gap-4 pl-8 sm:flex-col sm:items-end sm:pl-0">
                     <span className="text-base font-bold text-slate-900 dark:text-white">
-                      {item.clicks.toLocaleString("pt-BR")} <span className="text-xs font-medium text-slate-500">cliques</span>
+                      {item.clicks.toLocaleString("pt-BR")} <span className="text-xs font-medium text-slate-500">{item.clicks === 1 ? "clique" : "cliques"}</span>
                     </span>
                     <span className="text-[11px] text-slate-400">Último: {lastDate}</span>
                   </div>
