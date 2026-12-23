@@ -112,6 +112,7 @@ function resolveCollision(
 
 export function RouteFlowMap({ config, setConfig, onSelectPage, onEditInPlace, onDeletePage }: RouteFlowMapProps) {
   const containerRef = useRef<HTMLDivElement>(null)
+  const didPanRef = useRef(false)
   const [positions, setPositions] = useState<Record<string, { x: number; y: number }>>({})
   const [draggingNodeId, setDraggingNodeId] = useState<string | null>(null)
   const [connectingFrom, setConnectingFrom] = useState<{
@@ -587,6 +588,43 @@ export function RouteFlowMap({ config, setConfig, onSelectPage, onEditInPlace, o
 
   const inspectedNode = inspectedNodeId ? nodeMap.get(inspectedNodeId) ?? null : null
 
+  const { highlightedPathEdges, highlightedPathNodes } = useMemo(() => {
+    const edgeSet = new Set<string>()
+    const nodeSet = new Set<string>()
+    if (!isFullscreen || !inspectedNodeId) {
+      return { highlightedPathEdges: edgeSet, highlightedPathNodes: nodeSet }
+    }
+
+    nodeSet.add(inspectedNodeId)
+
+    const incoming = new Map<string, MapEdge[]>()
+    for (const edge of edges) {
+      const list = incoming.get(edge.toId) ?? []
+      list.push(edge)
+      incoming.set(edge.toId, list)
+      if (edge.fromId === inspectedNodeId) {
+        edgeSet.add(edge.id)
+        nodeSet.add(edge.toId)
+      }
+    }
+
+    const queue = [inspectedNodeId]
+    const visited = new Set<string>([inspectedNodeId])
+    while (queue.length > 0) {
+      const current = queue.shift()!
+      for (const edge of incoming.get(current) ?? []) {
+        edgeSet.add(edge.id)
+        nodeSet.add(edge.fromId)
+        if (!visited.has(edge.fromId)) {
+          visited.add(edge.fromId)
+          queue.push(edge.fromId)
+        }
+      }
+    }
+
+    return { highlightedPathEdges: edgeSet, highlightedPathNodes: nodeSet }
+  }, [isFullscreen, inspectedNodeId, edges])
+
   const getRelativeCoords = (clientX: number, clientY: number) => {
     const rect = containerRef.current?.getBoundingClientRect()
     if (!rect) return { x: 0, y: 0 }
@@ -607,9 +645,13 @@ export function RouteFlowMap({ config, setConfig, onSelectPage, onEditInPlace, o
     const startY = event.clientY
     const startScrollLeft = el.scrollLeft
     const startScrollTop = el.scrollTop
+    didPanRef.current = false
     setIsPanning(true)
 
     const onMove = (e: PointerEvent) => {
+      if (Math.hypot(e.clientX - startX, e.clientY - startY) > 4) {
+        didPanRef.current = true
+      }
       el.scrollLeft = startScrollLeft - (e.clientX - startX)
       el.scrollTop = startScrollTop - (e.clientY - startY)
     }
@@ -1153,6 +1195,10 @@ export function RouteFlowMap({ config, setConfig, onSelectPage, onEditInPlace, o
           }
         }}
         onClick={() => {
+          if (didPanRef.current) {
+            didPanRef.current = false
+            return
+          }
           setSelectedEdgeId(null)
           setInspectedNodeId(null)
         }}
@@ -1195,6 +1241,9 @@ export function RouteFlowMap({ config, setConfig, onSelectPage, onEditInPlace, o
               const y2 = to.y + NODE_HEIGHT / 2
               const d = buildBezier(x1, y1, x2, y2)
               const isSelected = selectedEdgeId === edge.id
+              const isPathActive = isFullscreen && Boolean(inspectedNodeId)
+              const isOnPath = highlightedPathEdges.has(edge.id)
+              const isEmphasized = isSelected || hoveredEdgeId === edge.id || (isPathActive && isOnPath)
 
               return (
                 <g
@@ -1212,8 +1261,8 @@ export function RouteFlowMap({ config, setConfig, onSelectPage, onEditInPlace, o
                     d={d}
                     fill="none"
                     stroke={isSelected || hoveredEdgeId === edge.id ? "#13335F" : "#006B99"}
-                    strokeOpacity={isSelected || hoveredEdgeId === edge.id ? 1 : 0.45}
-                    strokeWidth={isSelected || hoveredEdgeId === edge.id ? 3 : 2}
+                    strokeOpacity={isEmphasized ? 1 : isPathActive ? 0.14 : 0.45}
+                    strokeWidth={isEmphasized ? 3 : isPathActive ? 1.5 : 2}
                   />
                 </g>
               )
@@ -1288,6 +1337,12 @@ export function RouteFlowMap({ config, setConfig, onSelectPage, onEditInPlace, o
             const isDimmedByDrag = Boolean(connectingFrom && connectingFrom.nodeId !== node.id && !isValidDropTarget)
             const isDragging = draggingNodeId === node.id
 
+            const isDimmedByPath =
+              isFullscreen &&
+              Boolean(inspectedNodeId) &&
+              !connectingFrom &&
+              !highlightedPathNodes.has(node.id)
+
             return (
               <motion.div
                 key={node.id}
@@ -1295,6 +1350,8 @@ export function RouteFlowMap({ config, setConfig, onSelectPage, onEditInPlace, o
                 onPointerDown={(e) => startNodeDrag(node, e)}
                 style={{ left: node.x, top: node.y, width: node.width ?? NODE_WIDTH, height: NODE_HEIGHT }}
                   className={`group absolute select-none rounded-xl border p-3 shadow-sm transition-all ${
+                    isDimmedByPath ? "opacity-40" : ""
+                  } ${
                     node.kind === "shared"
                       ? "border-emerald-300 bg-emerald-50/75 dark:border-emerald-700/70 dark:bg-emerald-950/55"
                       : node.comingSoon
