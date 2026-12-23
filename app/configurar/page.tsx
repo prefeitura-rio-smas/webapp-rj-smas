@@ -24,17 +24,19 @@ import {
   PanelLeftClose,
   PanelLeftOpen,
   Plus,
+  Redo2,
   RotateCcw,
   Save,
   Search,
   SlidersHorizontal,
   Sun,
   Trash2,
+  Undo2,
   Upload,
   X,
 } from "lucide-react"
 import Link from "next/link"
-import { useEffect, useMemo, useState, type PointerEvent as ReactPointerEvent } from "react"
+import { useCallback, useEffect, useMemo, useRef, useState, type PointerEvent as ReactPointerEvent } from "react"
 import { AnimatePresence, LayoutGroup, motion } from "framer-motion"
 import { getIcon } from "@/lib/icon-map"
 import { LIQUID_EASE, LIQUID_SPRING } from "@/components/motion/primitives"
@@ -80,7 +82,70 @@ export default function ConfigurarPage() {
   const { syncConfig } = useSiteConfig()
   const { theme, toggleTheme } = usePreferences()
   const [authorized, setAuthorized] = useState(false)
-  const [config, setConfig] = useState<SiteConfig | null>(null)
+  const [config, setRawConfig] = useState<SiteConfig | null>(null)
+  const [pastConfigs, setPastConfigs] = useState<SiteConfig[]>([])
+  const [futureConfigs, setFutureConfigs] = useState<SiteConfig[]>([])
+  const configRef = useRef<SiteConfig | null>(null)
+  const lastSnapshotAtRef = useRef<number>(0)
+  configRef.current = config
+
+  const setConfig = useCallback((next: SiteConfig) => {
+    const prev = configRef.current
+    const now = Date.now()
+    if (prev && now - lastSnapshotAtRef.current > 600) {
+      setPastConfigs((history) => [...history.slice(-24), JSON.parse(JSON.stringify(prev)) as SiteConfig])
+      setFutureConfigs([])
+      lastSnapshotAtRef.current = now
+    }
+    setRawConfig(next)
+  }, [])
+
+  const undoStep = useCallback(() => {
+    const current = configRef.current
+    if (!current || pastConfigs.length === 0) return
+    const previous = pastConfigs[pastConfigs.length - 1]
+    setPastConfigs((history) => history.slice(0, -1))
+    setFutureConfigs((future) => [JSON.parse(JSON.stringify(current)) as SiteConfig, ...future.slice(0, 24)])
+    lastSnapshotAtRef.current = 0
+    setRawConfig(previous)
+    setMessage("Última ação desfeita.")
+  }, [pastConfigs])
+
+  const redoStep = useCallback(() => {
+    const current = configRef.current
+    if (!current || futureConfigs.length === 0) return
+    const next = futureConfigs[0]
+    setFutureConfigs((future) => future.slice(1))
+    setPastConfigs((history) => [...history.slice(-24), JSON.parse(JSON.stringify(current)) as SiteConfig])
+    lastSnapshotAtRef.current = 0
+    setRawConfig(next)
+    setMessage("Ação refeita.")
+  }, [futureConfigs])
+
+  useEffect(() => {
+    const onKeyDown = (event: KeyboardEvent) => {
+      if (!(event.ctrlKey || event.metaKey)) return
+      const active = document.activeElement as HTMLElement | null
+      const tag = active?.tagName
+      if (tag === "INPUT" || tag === "TEXTAREA" || tag === "SELECT" || active?.isContentEditable) {
+        return
+      }
+      const key = event.key.toLowerCase()
+      if (key === "z" && !event.shiftKey) {
+        if (pastConfigs.length > 0) {
+          event.preventDefault()
+          undoStep()
+        }
+      } else if (key === "y" || (key === "z" && event.shiftKey)) {
+        if (futureConfigs.length > 0) {
+          event.preventDefault()
+          redoStep()
+        }
+      }
+    }
+    window.addEventListener("keydown", onKeyDown)
+    return () => window.removeEventListener("keydown", onKeyDown)
+  }, [pastConfigs.length, futureConfigs.length, undoStep, redoStep])
   const [baseline, setBaseline] = useState<SiteConfig | null>(null)
   const [audit, setAudit] = useState<AuditRow[]>([])
   const [tab, setTab] = useState<Tab>("editor")
@@ -139,7 +204,9 @@ export default function ConfigurarPage() {
         ])
         if (configResponse.ok) {
           const value = await configResponse.json() as SiteConfig
-          setConfig(value)
+          setRawConfig(value)
+          setPastConfigs([])
+          setFutureConfigs([])
           setBaseline(JSON.parse(JSON.stringify(value)))
           try {
             const rawDraft = window.localStorage.getItem(DRAFT_STORAGE_KEY)
@@ -181,7 +248,9 @@ export default function ConfigurarPage() {
       setMessage("Não foi possível salvar a configuração.")
     } else {
       const savedConfig = await response.json() as SiteConfig
-      setConfig(savedConfig)
+      setRawConfig(savedConfig)
+      setPastConfigs([])
+      setFutureConfigs([])
       setBaseline(JSON.parse(JSON.stringify(savedConfig)))
       syncConfig(savedConfig)
       try {
@@ -204,7 +273,9 @@ export default function ConfigurarPage() {
   }
 
   const resetAll = () => {
-    if (baseline) setConfig(JSON.parse(JSON.stringify(baseline)))
+    if (baseline) setRawConfig(JSON.parse(JSON.stringify(baseline)))
+    setPastConfigs([])
+    setFutureConfigs([])
     try {
       window.localStorage.removeItem(DRAFT_STORAGE_KEY)
     } catch {}
@@ -581,10 +652,32 @@ export default function ConfigurarPage() {
               <span className="hidden sm:inline">{configIssues.length} alerta{configIssues.length > 1 ? "s" : ""}</span>
             </button>
           )}
+          <div className="hidden items-center rounded-lg border border-slate-200 bg-white p-0.5 sm:inline-flex">
+            <button
+              type="button"
+              onClick={undoStep}
+              disabled={pastConfigs.length === 0}
+              title="Desfazer passo"
+              aria-label="Desfazer passo"
+              className="inline-flex size-9 items-center justify-center rounded-md text-slate-700 hover:bg-slate-100 disabled:cursor-not-allowed disabled:opacity-35"
+            >
+              <Undo2 className="size-4" />
+            </button>
+            <button
+              type="button"
+              onClick={redoStep}
+              disabled={futureConfigs.length === 0}
+              title="Refazer passo"
+              aria-label="Refazer passo"
+              className="inline-flex size-9 items-center justify-center rounded-md text-slate-700 hover:bg-slate-100 disabled:cursor-not-allowed disabled:opacity-35"
+            >
+              <Redo2 className="size-4" />
+            </button>
+          </div>
           {dirty && (
-            <button type="button" onClick={resetAll} className="hidden min-h-10 items-center gap-2 rounded-lg px-3 text-sm font-semibold text-slate-600 hover:bg-slate-100 sm:inline-flex">
+            <button type="button" onClick={resetAll} title="Descartar todas as alterações não salvas" className="hidden min-h-10 items-center gap-2 rounded-lg px-3 text-sm font-semibold text-slate-600 hover:bg-slate-100 sm:inline-flex">
               <RotateCcw className="size-4" />
-              Desfazer
+              Descartar
             </button>
           )}
           <button
@@ -659,13 +752,15 @@ export default function ConfigurarPage() {
       <AnimatePresence>
         {message && (
           <motion.div
-            initial={{ opacity: 0, y: -8 }}
+            initial={{ opacity: 0, y: -10 }}
             animate={{ opacity: 1, y: 0 }}
-            exit={{ opacity: 0, y: -8 }}
+            exit={{ opacity: 0, y: -10 }}
             transition={{ duration: 0.2, ease: LIQUID_EASE }}
-            className="mx-4 mt-3 flex items-center gap-2 rounded-lg border border-emerald-200 bg-emerald-50 px-3 py-2 text-sm text-emerald-800 lg:mx-6"
+            role="status"
+            className="pointer-events-none fixed left-1/2 top-20 z-[99] flex max-w-[calc(100vw-2rem)] -translate-x-1/2 items-center gap-2 rounded-xl border border-emerald-200 bg-emerald-50/95 px-4 py-2.5 text-sm font-medium text-emerald-800 shadow-lg backdrop-blur-md dark:border-emerald-800 dark:bg-emerald-950/95 dark:text-emerald-200"
           >
-            <Check className="size-4" /> {message}
+            <Check className="size-4 shrink-0" />
+            <span>{message}</span>
           </motion.div>
         )}
       </AnimatePresence>
