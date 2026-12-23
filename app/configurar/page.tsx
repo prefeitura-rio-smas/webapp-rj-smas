@@ -707,61 +707,66 @@ export default function ConfigurarPage() {
 
       <AnimatePresence>
         {pendingDraft && (
-          <motion.div
-            initial={{ opacity: 0, y: -8 }}
-            animate={{ opacity: 1, y: 0 }}
-            exit={{ opacity: 0, y: -8 }}
-            transition={{ duration: 0.2, ease: LIQUID_EASE }}
-            className="mx-4 mt-3 flex flex-wrap items-center justify-between gap-3 rounded-lg border border-amber-300 bg-amber-50 px-3 py-2.5 text-sm text-amber-900 dark:border-amber-700/70 dark:bg-amber-950/40 dark:text-amber-200 lg:mx-6"
-          >
-            <div className="flex items-center gap-2">
-              <AlertTriangle className="size-4 shrink-0 text-amber-600 dark:text-amber-400" />
-              <span>
-                Rascunho automático não salvo encontrado ({new Date(pendingDraft.savedAt).toLocaleString("pt-BR")}).
-              </span>
-            </div>
-            <div className="flex items-center gap-2">
-              <button
-                type="button"
-                onClick={() => {
-                  setConfig(pendingDraft.config)
-                  setPendingDraft(null)
-                  setMessage("Rascunho restaurado no editor. Clique em Salvar para publicar no banco.")
-                }}
-                className="rounded-md bg-amber-600 px-3 py-1 text-xs font-bold text-white hover:bg-amber-700"
-              >
-                Restaurar rascunho
-              </button>
-              <button
-                type="button"
-                onClick={() => {
-                  try {
-                    window.localStorage.removeItem(DRAFT_STORAGE_KEY)
-                  } catch {}
-                  setPendingDraft(null)
-                }}
-                className="rounded-md border border-amber-300 bg-white px-3 py-1 text-xs font-semibold text-amber-900 hover:bg-amber-100 dark:border-amber-700 dark:bg-slate-900 dark:text-amber-200"
-              >
-                Descartar
-              </button>
-            </div>
-          </motion.div>
+          <div className="pointer-events-none fixed inset-x-0 top-20 z-[98] flex justify-center px-4">
+            <motion.div
+              initial={{ opacity: 0, y: -10 }}
+              animate={{ opacity: 1, y: 0 }}
+              exit={{ opacity: 0, y: -10 }}
+              transition={{ duration: 0.2, ease: LIQUID_EASE }}
+              role="status"
+              className="pointer-events-auto flex max-w-full flex-wrap items-center justify-between gap-3 rounded-xl border border-amber-300 bg-amber-50/95 px-4 py-2.5 text-sm text-amber-900 shadow-xl backdrop-blur-md dark:border-amber-700/70 dark:bg-amber-950/95 dark:text-amber-200"
+            >
+              <div className="flex items-center gap-2">
+                <AlertTriangle className="size-4 shrink-0 text-amber-600 dark:text-amber-400" />
+                <span>
+                  Rascunho automático não salvo encontrado ({new Date(pendingDraft.savedAt).toLocaleString("pt-BR")}).
+                </span>
+              </div>
+              <div className="flex items-center gap-2">
+                <button
+                  type="button"
+                  onClick={() => {
+                    setConfig(pendingDraft.config)
+                    setPendingDraft(null)
+                    setMessage("Rascunho restaurado no editor. Clique em Salvar para publicar no banco.")
+                  }}
+                  className="rounded-md bg-amber-600 px-3 py-1 text-xs font-bold text-white hover:bg-amber-700"
+                >
+                  Restaurar rascunho
+                </button>
+                <button
+                  type="button"
+                  onClick={() => {
+                    try {
+                      window.localStorage.removeItem(DRAFT_STORAGE_KEY)
+                    } catch {}
+                    setPendingDraft(null)
+                  }}
+                  className="rounded-md border border-amber-300 bg-white px-3 py-1 text-xs font-semibold text-amber-900 hover:bg-amber-100 dark:border-amber-700 dark:bg-slate-900 dark:text-amber-200"
+                >
+                  Descartar
+                </button>
+              </div>
+            </motion.div>
+          </div>
         )}
       </AnimatePresence>
 
       <AnimatePresence>
         {message && (
-          <motion.div
-            initial={{ opacity: 0, y: -10 }}
-            animate={{ opacity: 1, y: 0 }}
-            exit={{ opacity: 0, y: -10 }}
-            transition={{ duration: 0.2, ease: LIQUID_EASE }}
-            role="status"
-            className="pointer-events-none fixed left-1/2 top-20 z-[99] flex max-w-[calc(100vw-2rem)] -translate-x-1/2 items-center gap-2 rounded-xl border border-emerald-200 bg-emerald-50/95 px-4 py-2.5 text-sm font-medium text-emerald-800 shadow-lg backdrop-blur-md dark:border-emerald-800 dark:bg-emerald-950/95 dark:text-emerald-200"
-          >
-            <Check className="size-4 shrink-0" />
-            <span>{message}</span>
-          </motion.div>
+          <div className="pointer-events-none fixed inset-x-0 top-20 z-[99] flex justify-center px-4">
+            <motion.div
+              initial={{ opacity: 0, y: -10 }}
+              animate={{ opacity: 1, y: 0 }}
+              exit={{ opacity: 0, y: -10 }}
+              transition={{ duration: 0.2, ease: LIQUID_EASE }}
+              role="status"
+              className="flex max-w-full items-center gap-2 rounded-xl border border-emerald-200 bg-emerald-50/95 px-4 py-2.5 text-sm font-medium text-emerald-800 shadow-lg backdrop-blur-md dark:border-emerald-800 dark:bg-emerald-950/95 dark:text-emerald-200"
+            >
+              <Check className="size-4 shrink-0" />
+              <span>{message}</span>
+            </motion.div>
+          </div>
         )}
       </AnimatePresence>
 
