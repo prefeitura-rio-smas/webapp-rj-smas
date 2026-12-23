@@ -12,7 +12,7 @@ interface DynamicRoutePageProps {
 }
 
 export function DynamicRoutePage({ route }: DynamicRoutePageProps) {
-  const { config } = useSiteConfig()
+  const { config, isLoading } = useSiteConfig()
 
   const section = config.sections.find((s) => s.href === route)
   if (section) {
@@ -80,6 +80,19 @@ export function DynamicRoutePage({ route }: DynamicRoutePageProps) {
           items={page.items}
           defaultCols={2}
         />
+      </div>
+    )
+  }
+
+  if (isLoading) {
+    return (
+      <div className="mx-auto max-w-4xl space-y-4 py-8">
+        <div className="h-6 w-48 animate-pulse rounded-lg bg-muted" />
+        <div className="h-10 w-80 animate-pulse rounded-xl bg-muted" />
+        <div className="grid gap-4 pt-4 sm:grid-cols-2">
+          <div className="h-28 animate-pulse rounded-2xl bg-muted" />
+          <div className="h-28 animate-pulse rounded-2xl bg-muted" />
+        </div>
       </div>
     )
   }

@@ -151,4 +151,16 @@ export function revokeSession(token: string | undefined) {
   getAuthDb().prepare("DELETE FROM sessions WHERE token_hash = ?").run(hashToken(token))
 }
 
+export function getAllowedConfigEmails(): string[] {
+  return (process.env.SMAS_CONFIG_EMAILS ?? "gdados.smas@prefeitura.rio")
+    .split(",")
+    .map((item) => item.trim().toLowerCase())
+    .filter(Boolean)
+}
+
+export function isConfigAdmin(user: { email: string } | null | undefined): boolean {
+  if (!user?.email) return false
+  return getAllowedConfigEmails().includes(user.email.trim().toLowerCase())
+}
+
 export { SESSION_COOKIE, SESSION_TTL_SECONDS }

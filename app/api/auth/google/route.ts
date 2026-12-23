@@ -1,7 +1,7 @@
 import { OAuth2Client } from "google-auth-library"
 import { NextRequest, NextResponse } from "next/server"
 import { cookies } from "next/headers"
-import { createSession, ensureUser, SESSION_COOKIE, SESSION_TTL_SECONDS } from "@/lib/auth-db"
+import { createSession, ensureUser, getAllowedConfigEmails, SESSION_COOKIE } from "@/lib/auth-db"
 
 export async function POST(request: NextRequest) {
   const clientId = process.env.GOOGLE_CLIENT_ID
@@ -30,10 +30,7 @@ export async function POST(request: NextRequest) {
       return NextResponse.json({ error: "Use sua conta institucional @prefeitura.rio." }, { status: 403 })
     }
 
-    const configuredWhitelist = (process.env.SMAS_CONFIG_EMAILS ?? "gdados.smas@prefeitura.rio")
-      .split(",")
-      .map((item) => item.trim().toLowerCase())
-      .filter(Boolean)
+    const configuredWhitelist = getAllowedConfigEmails()
     if (!configuredWhitelist.includes(email)) {
       return NextResponse.json({ error: "Esta conta não possui acesso à configuração." }, { status: 403 })
     }
@@ -49,6 +46,7 @@ export async function POST(request: NextRequest) {
       httpOnly: true,
       secure: process.env.NODE_ENV === "production",
       sameSite: "lax",
+      maxAge: session.expiresIn,
       path: "/",
     })
 

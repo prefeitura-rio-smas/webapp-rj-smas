@@ -1,11 +1,14 @@
 import { cookies } from "next/headers"
 import { NextResponse } from "next/server"
-import { getAuthDb, getSessionUser, SESSION_COOKIE } from "@/lib/auth-db"
+import { getAuthDb, getSessionUser, isConfigAdmin, SESSION_COOKIE } from "@/lib/auth-db"
+
+export const dynamic = "force-dynamic"
 
 export async function GET() {
   const cookieStore = await cookies()
   const user = getSessionUser(cookieStore.get(SESSION_COOKIE)?.value)
-  if (!user || user.email !== "gdados.smas@prefeitura.rio") {
+  if (!user) return NextResponse.json({ error: "Não autenticado." }, { status: 401 })
+  if (!isConfigAdmin(user)) {
     return NextResponse.json({ error: "Sem acesso à configuração." }, { status: 403 })
   }
 

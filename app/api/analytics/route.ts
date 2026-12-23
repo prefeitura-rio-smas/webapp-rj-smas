@@ -1,11 +1,9 @@
 import { cookies } from "next/headers"
 import { NextResponse } from "next/server"
-import { ensurePanelClicksTable, getAuthDb, getSessionUser, SESSION_COOKIE } from "@/lib/auth-db"
+import { ensurePanelClicksTable, getAuthDb, getSessionUser, isConfigAdmin, SESSION_COOKIE } from "@/lib/auth-db"
 import type { SiteConfig } from "@/lib/site-config"
 
 export const dynamic = "force-dynamic"
-
-const AUTHORIZED_EMAIL = "gdados.smas@prefeitura.rio"
 
 function formatLocalDay(date: Date): string {
   const y = date.getFullYear()
@@ -56,7 +54,8 @@ function buildPanelLookup(config: SiteConfig | null) {
 export async function GET(request: Request) {
   const cookieStore = await cookies()
   const user = getSessionUser(cookieStore.get(SESSION_COOKIE)?.value)
-  if (!user || user.email !== AUTHORIZED_EMAIL) {
+  if (!user) return NextResponse.json({ error: "Não autenticado." }, { status: 401 })
+  if (!isConfigAdmin(user)) {
     return NextResponse.json({ error: "Sem acesso às métricas." }, { status: 403 })
   }
 
@@ -214,12 +213,17 @@ export async function GET(request: Request) {
 export async function DELETE() {
   const cookieStore = await cookies()
   const user = getSessionUser(cookieStore.get(SESSION_COOKIE)?.value)
-  if (!user || user.email !== AUTHORIZED_EMAIL) {
+  if (!user) return NextResponse.json({ error: "Não autenticado." }, { status: 401 })
+  if (!isConfigAdmin(user)) {
     return NextResponse.json({ error: "Sem acesso às métricas." }, { status: 403 })
   }
 
-  const db = getAuthDb()
-  ensurePanelClicksTable(db)
-  db.prepare("DELETE FROM panel_clicks").run()
-  return NextResponse.json({ ok: true })
+  try {
+    const db = getAuthDb()
+    ensurePanelClicksTable(db)
+    db.prepare("DELETE FROM panel_clicks").run()
+    return NextResponse.json({ ok: true })
+  } catch {
+    return NextResponse.json({ error: "Não foi possível zerar as métricas." }, { status: 500 })
+  }
 }

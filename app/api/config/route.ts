@@ -1,7 +1,9 @@
 import { cookies } from "next/headers"
 import { NextRequest, NextResponse } from "next/server"
-import { getAuthDb, getSessionUser, SESSION_COOKIE } from "@/lib/auth-db"
+import { getAuthDb, getSessionUser, isConfigAdmin, SESSION_COOKIE } from "@/lib/auth-db"
 import { NAV_SECTIONS } from "@/lib/navigation"
+
+export const dynamic = "force-dynamic"
 
 function defaultJson() {
   const iconNames: Record<string, string> = {
@@ -258,6 +260,9 @@ function normalizeConfig(raw: unknown) {
     homeBanner: (raw as { homeBanner?: unknown }).homeBanner && typeof (raw as { homeBanner?: unknown }).homeBanner === "object"
       ? (raw as { homeBanner: Record<string, unknown> }).homeBanner
       : undefined,
+    sidebar: (raw as { sidebar?: unknown }).sidebar && typeof (raw as { sidebar?: unknown }).sidebar === "object"
+      ? (raw as { sidebar: Record<string, unknown> }).sidebar
+      : undefined,
     sharedItems: Array.isArray((raw as { sharedItems?: unknown }).sharedItems)
       ? (raw as { sharedItems: unknown[] }).sharedItems
       : [],
@@ -323,18 +328,27 @@ function normalizeConfig(raw: unknown) {
 }
 
 export async function GET() {
-  const db = getAuthDb()
-  const row = db.prepare("SELECT value FROM site_config WHERE key = 'site'").get() as { value: string } | undefined
-  const parsed = JSON.parse(row?.value ?? defaultJson())
-  const normalized = normalizeConfig(parsed)
-  return NextResponse.json(normalized)
+  try {
+    const db = getAuthDb()
+    const row = db.prepare("SELECT value FROM site_config WHERE key = 'site'").get() as { value: string } | undefined
+    let parsed: unknown
+    try {
+      parsed = JSON.parse(row?.value ?? defaultJson())
+    } catch {
+      parsed = JSON.parse(defaultJson())
+    }
+    const normalized = normalizeConfig(parsed)
+    return NextResponse.json(normalized)
+  } catch {
+    return NextResponse.json({ error: "Não foi possível carregar a configuração." }, { status: 500 })
+  }
 }
 
 export async function PUT(request: NextRequest) {
   const cookieStore = await cookies()
   const user = getSessionUser(cookieStore.get(SESSION_COOKIE)?.value)
   if (!user) return NextResponse.json({ error: "Não autenticado." }, { status: 401 })
-  if (user.email !== "gdados.smas@prefeitura.rio") {
+  if (!isConfigAdmin(user)) {
     return NextResponse.json({ error: "Sem acesso à configuração." }, { status: 403 })
   }
 
@@ -362,9 +376,11 @@ export async function PUT(request: NextRequest) {
       `).run(user.email, before?.value ?? null, afterJson, now)
     }
     db.exec("COMMIT")
-  } catch (error) {
-    db.exec("ROLLBACK")
-    throw error
+  } catch {
+    try {
+      db.exec("ROLLBACK")
+    } catch {}
+    return NextResponse.json({ error: "Erro ao salvar configuração no banco." }, { status: 500 })
   }
 
   return NextResponse.json(normalizedValue)
