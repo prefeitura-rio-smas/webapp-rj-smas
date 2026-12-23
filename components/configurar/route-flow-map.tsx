@@ -3,6 +3,7 @@
 import { useEffect, useMemo, useRef, useState, type PointerEvent as ReactPointerEvent } from "react"
 import { AnimatePresence, motion } from "framer-motion"
 import {
+  ChevronRight,
   ExternalLink,
   Eye,
   GitBranch,
@@ -20,6 +21,7 @@ import {
 } from "lucide-react"
 import { getIcon } from "@/lib/icon-map"
 import type { ConfigLink, ConfigPage, IconName, SiteConfig } from "@/lib/site-config"
+import { MapScreenPreview, type MapPreviewTarget } from "@/components/configurar/map-screen-preview"
 
 interface RouteFlowMapProps {
   config: SiteConfig
@@ -125,15 +127,23 @@ export function RouteFlowMap({ config, setConfig, onSelectPage, onEditInPlace, o
   const [isPanning, setIsPanning] = useState<boolean>(false)
   const [isFullscreen, setIsFullscreen] = useState<boolean>(false)
   const [inspectedNodeId, setInspectedNodeId] = useState<string | null>(null)
+  const [previewTarget, setPreviewTarget] = useState<MapPreviewTarget | null>(null)
+  const [actionsSidebarOpen, setActionsSidebarOpen] = useState<boolean>(true)
 
   useEffect(() => {
-    if (!isFullscreen) return
+    if (!isFullscreen && !previewTarget) return
     const onKeyDown = (e: KeyboardEvent) => {
-      if (e.key === "Escape") setIsFullscreen(false)
+      if (e.key === "Escape") {
+        if (previewTarget) {
+          setPreviewTarget(null)
+        } else {
+          setIsFullscreen(false)
+        }
+      }
     }
     window.addEventListener("keydown", onKeyDown)
     return () => window.removeEventListener("keydown", onKeyDown)
-  }, [isFullscreen])
+  }, [isFullscreen, previewTarget])
 
   const { nodes, edges, canvasWidth, canvasHeight } = useMemo(() => {
     const builtNodes: MapNode[] = []
@@ -1132,6 +1142,7 @@ export function RouteFlowMap({ config, setConfig, onSelectPage, onEditInPlace, o
         </div>
       )}
 
+      <div className={`relative ${isFullscreen ? "flex flex-1 flex-col overflow-hidden" : ""}`}>
       <div
         ref={containerRef}
         onPointerDown={startCanvasPan}
@@ -1477,6 +1488,80 @@ export function RouteFlowMap({ config, setConfig, onSelectPage, onEditInPlace, o
         </div>
       </div>
 
+      {/* Sidebar flutuante da direita (apenas em tela cheia) */}
+      {isFullscreen && (
+      <aside
+        onPointerDown={(e) => e.stopPropagation()}
+        aria-label="Ações do mapa"
+        className={`fixed right-4 top-1/2 z-[95] -translate-y-1/2 rounded-2xl border border-slate-200/90 bg-white/95 shadow-2xl backdrop-blur-md transition-all dark:border-slate-700 dark:bg-[#0F1E34]/95 ${
+          actionsSidebarOpen ? "w-56 p-3" : "w-auto p-1.5"
+        }`}
+      >
+        {actionsSidebarOpen ? (
+          <div className="space-y-2">
+            <div className="flex items-center justify-between gap-2 border-b border-slate-100 pb-2 dark:border-slate-800">
+              <span className="text-[11px] font-bold uppercase tracking-wider text-slate-500 dark:text-slate-400">
+                Ações do mapa
+              </span>
+              <button
+                type="button"
+                onClick={() => setActionsSidebarOpen(false)}
+                title="Recolher ações"
+                aria-label="Recolher ações do mapa"
+                className="flex size-6 items-center justify-center rounded-md text-slate-400 hover:bg-slate-100 hover:text-slate-700 dark:hover:bg-slate-800"
+              >
+                <ChevronRight className="size-3.5" />
+              </button>
+            </div>
+
+            <button
+              type="button"
+              onClick={createNewHomeSection}
+              className="flex min-h-9 w-full items-center gap-2 rounded-lg border border-slate-200 bg-white px-2.5 text-left text-xs font-bold text-slate-700 hover:border-[#006B99] hover:text-[#006B99] dark:border-slate-700 dark:bg-slate-900 dark:text-slate-200"
+            >
+              <Plus className="size-3.5 shrink-0" />
+              <span>Nova seção no Início</span>
+            </button>
+            <button
+              type="button"
+              onClick={createNewConnectedPage}
+              className="flex min-h-9 w-full items-center gap-2 rounded-lg border border-slate-200 bg-white px-2.5 text-left text-xs font-bold text-slate-700 hover:border-[#006B99] hover:text-[#006B99] dark:border-slate-700 dark:bg-slate-900 dark:text-slate-200"
+            >
+              <Plus className="size-3.5 shrink-0" />
+              <span>Nova tela no mapa</span>
+            </button>
+            <button
+              type="button"
+              onClick={createNewSharedResource}
+              className="flex min-h-9 w-full items-center gap-2 rounded-lg border border-emerald-200 bg-emerald-50/70 px-2.5 text-left text-xs font-bold text-emerald-800 hover:border-emerald-400 hover:bg-emerald-100/70 dark:border-emerald-700/70 dark:bg-emerald-950/50 dark:text-emerald-300 dark:hover:bg-emerald-900/60"
+            >
+              <Plus className="size-3.5 shrink-0" />
+              <span>Novo recurso global</span>
+            </button>
+            <button
+              type="button"
+              onClick={() => setPositions({})}
+              className="flex min-h-9 w-full items-center gap-2 rounded-lg border border-slate-200 bg-white px-2.5 text-left text-xs font-bold text-slate-600 hover:bg-slate-50 dark:border-slate-700 dark:bg-slate-900 dark:text-slate-300"
+            >
+              <RotateCcw className="size-3.5 shrink-0" />
+              <span>Organizar nós</span>
+            </button>
+          </div>
+        ) : (
+          <button
+            type="button"
+            onClick={() => setActionsSidebarOpen(true)}
+            title="Expandir ações do mapa"
+            aria-label="Expandir ações do mapa"
+            className="flex size-9 items-center justify-center rounded-xl text-slate-600 hover:bg-slate-100 hover:text-[#006B99] dark:text-slate-300 dark:hover:bg-slate-800"
+          >
+            <Plus className="size-4" />
+          </button>
+        )}
+      </aside>
+      )}
+      </div>
+
       <AnimatePresence>
         {isFullscreen && inspectedNode && (() => {
           const InspectedIcon = inspectedNode.kind === "root" ? Monitor : getIcon(inspectedNode.iconName ?? "FileText")
@@ -1622,26 +1707,45 @@ export function RouteFlowMap({ config, setConfig, onSelectPage, onEditInPlace, o
                 )}
               </div>
 
-              {canEdit && (
-                <div className="border-t border-slate-100 p-3">
-                  <button
-                    type="button"
-                    onClick={() => {
-                      if (isFullscreen && onEditInPlace) {
-                        onEditInPlace({
+              {(canEdit || inspectedNode.kind === "root" || inspectedNode.kind === "section" || inspectedNode.kind === "page") && (
+                <div className="space-y-2 border-t border-slate-100 p-3 dark:border-slate-800">
+                  {(inspectedNode.kind === "root" || inspectedNode.kind === "section" || inspectedNode.kind === "page") && (
+                    <button
+                      type="button"
+                      onClick={() =>
+                        setPreviewTarget({
+                          kind: inspectedNode.kind as "root" | "section" | "page",
                           route: inspectedNode.route,
-                          parentPageRoute: inspectedNode.parentPageRoute,
-                          pageItemIndex: inspectedNode.pageItemIndex,
+                          title: inspectedNode.title,
+                          sectionIndex: inspectedNode.sectionIndex,
                         })
-                      } else {
-                        onSelectPage(inspectedNode.route)
                       }
-                    }}
-                    className="inline-flex min-h-10 w-full items-center justify-center gap-2 rounded-xl bg-[#13335F] px-4 text-xs font-bold text-white shadow-sm hover:opacity-90"
-                  >
-                    <Pencil className="size-3.5" />
-                    Editar elemento
-                  </button>
+                      className="inline-flex min-h-10 w-full items-center justify-center gap-2 rounded-xl border border-[#006B99]/40 bg-sky-50 px-4 text-xs font-bold text-[#006B99] hover:bg-sky-100 dark:border-sky-500/40 dark:bg-sky-950/40 dark:text-sky-300"
+                    >
+                      <Monitor className="size-3.5" />
+                      Pré-visualizar tela
+                    </button>
+                  )}
+                  {canEdit && (
+                    <button
+                      type="button"
+                      onClick={() => {
+                        if (isFullscreen && onEditInPlace) {
+                          onEditInPlace({
+                            route: inspectedNode.route,
+                            parentPageRoute: inspectedNode.parentPageRoute,
+                            pageItemIndex: inspectedNode.pageItemIndex,
+                          })
+                        } else {
+                          onSelectPage(inspectedNode.route)
+                        }
+                      }}
+                      className="inline-flex min-h-10 w-full items-center justify-center gap-2 rounded-xl bg-[#13335F] px-4 text-xs font-bold text-white shadow-sm hover:opacity-90"
+                    >
+                      <Pencil className="size-3.5" />
+                      Editar elemento
+                    </button>
+                  )}
                 </div>
               )}
             </motion.aside>
@@ -1699,6 +1803,26 @@ export function RouteFlowMap({ config, setConfig, onSelectPage, onEditInPlace, o
           </button>
         </div>
       )}
+
+      <AnimatePresence>
+        {previewTarget && (
+          <MapScreenPreview
+            target={previewTarget}
+            config={config}
+            onClose={() => setPreviewTarget(null)}
+            onEdit={() => {
+              const target = previewTarget
+              setPreviewTarget(null)
+              if (isFullscreen && onEditInPlace) {
+                onEditInPlace({ route: target.route })
+              } else {
+                setIsFullscreen(false)
+                onSelectPage(target.route)
+              }
+            }}
+          />
+        )}
+      </AnimatePresence>
     </div>
   )
 }
