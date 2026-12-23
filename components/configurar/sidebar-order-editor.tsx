@@ -94,7 +94,7 @@ export function SidebarOrderEditor({ config, onChange }: SidebarOrderEditorProps
   }
 
   return (
-    <details className="group mb-4 rounded-xl border border-slate-200 dark:border-slate-700">
+    <details className="group mt-3 rounded-xl border border-slate-200 dark:border-slate-700">
       <summary className="flex cursor-pointer list-none items-center justify-between gap-2 px-3 py-3 [&::-webkit-details-marker]:hidden">
         <span>
           <span className="text-sm font-bold text-slate-800 dark:text-slate-100">Ordem do menu lateral (Sidebar)</span>

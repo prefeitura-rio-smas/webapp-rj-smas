@@ -26,6 +26,7 @@ import {
   Plus,
   RotateCcw,
   Save,
+  Search,
   SlidersHorizontal,
   Sun,
   Trash2,
@@ -84,6 +85,7 @@ export default function ConfigurarPage() {
   const [audit, setAudit] = useState<AuditRow[]>([])
   const [tab, setTab] = useState<Tab>("editor")
   const [selectedSection, setSelectedSection] = useState(0)
+  const [homeBlockSelected, setHomeBlockSelected] = useState(false)
   const [saving, setSaving] = useState(false)
   const [message, setMessage] = useState("")
 
@@ -247,6 +249,7 @@ export default function ConfigurarPage() {
     }
     setConfig({ ...config, sections: [...config.sections, section] })
     setSelectedSection(config.sections.length)
+    setHomeBlockSelected(true)
     setSelectedPartitionId("geral")
     setActiveModal("section")
   }
@@ -281,8 +284,13 @@ export default function ConfigurarPage() {
     if (selectedPage === route || removedSectionRoutes.has(selectedPage)) {
       setSelectedPage("/")
       setSelectedSection(0)
+      setHomeBlockSelected(false)
       setSelectedLinkIndex(0)
       setSelectedPartitionId("geral")
+    } else if (removedSection) {
+      setSelectedSection(0)
+      setHomeBlockSelected(false)
+      setSelectedLinkIndex(0)
     }
     setActiveModal(null)
   }
@@ -418,6 +426,10 @@ export default function ConfigurarPage() {
     setEditingPageRoute(selectedPage)
     setActiveModal("item")
   }
+
+  useEffect(() => {
+    setHomeBlockSelected(false)
+  }, [selectedPage, tab, selectedPartitionId, previewFilters])
 
   const dirty = useMemo(() => {
     return Boolean(config && baseline && JSON.stringify(config) !== JSON.stringify(baseline))
@@ -768,6 +780,8 @@ export default function ConfigurarPage() {
               </div>
             </details>
 
+            <SidebarOrderEditor config={config} onChange={setConfig} />
+
             </>
             )}
           </aside>
@@ -961,11 +975,16 @@ export default function ConfigurarPage() {
                               setDraggedItem(null)
                             }}
                             onClick={() => {
+                              if (homeBlockSelected && selectedSection === index) {
+                                setHomeBlockSelected(false)
+                                return
+                              }
                               setSelectedSection(index)
+                              setHomeBlockSelected(true)
                               setSelectedLinkIndex(0)
                               setPropertiesExpanded(true)
                             }}
-                            className={`relative cursor-grab ${config.cornerRadius === "small" ? "rounded-lg" : config.cornerRadius === "medium" ? "rounded-xl" : "rounded-2xl"} border bg-card p-4 text-card-foreground transition-colors ${draggedSection === index ? "scale-[0.97] border-dashed border-[#006B99] opacity-45" : selectedSection === index ? "border-[#006B99] ring-2 ring-sky-100 dark:ring-sky-900" : "border-slate-200"} ${(activePartition?.layout ?? config.layout) === "compact" ? "flex" : ""}`}
+                            className={`relative cursor-grab ${config.cornerRadius === "small" ? "rounded-lg" : config.cornerRadius === "medium" ? "rounded-xl" : "rounded-2xl"} border bg-card p-4 text-card-foreground transition-colors ${draggedSection === index ? "scale-[0.97] border-dashed border-[#006B99] opacity-45" : homeBlockSelected && selectedSection === index ? "border-[#006B99] ring-2 ring-sky-100 dark:ring-sky-900" : "border-slate-200"} ${(activePartition?.layout ?? config.layout) === "compact" ? "flex" : ""}`}
                           >
                             <GripVertical className="absolute right-2 top-2 size-4 text-slate-300" />
                             <div className="flex items-start gap-3">
@@ -1285,17 +1304,19 @@ export default function ConfigurarPage() {
           </section>
 
           <aside className="border-t border-slate-200 bg-white p-4 xl:border-l xl:border-t-0">
-            {config.sections[selectedSection] && (
+            {(config.sections[selectedSection] ?? config.sections[0]) && (
               <PropertiesPanel
-                section={config.sections[selectedSection]}
+                section={config.sections[selectedSection] ?? config.sections[0]}
                 page={config.pages?.find((page) => page.route === selectedPage)}
-                sectionIndex={selectedSection}
+                sectionIndex={config.sections[selectedSection] ? selectedSection : 0}
                 icons={ICON_OPTIONS}
                 updateSection={updateSection}
                 setConfig={setConfig}
                 config={config}
                 selectedPage={selectedPage}
                 setSelectedPage={setSelectedPage}
+                hasSelectedBlock={selectedPage !== "/" || homeBlockSelected}
+                onClearSelectedBlock={() => setHomeBlockSelected(false)}
                 selectedLinkIndex={selectedLinkIndex}
                 setSelectedLinkIndex={setSelectedLinkIndex}
                 setEditingPageRoute={setEditingPageRoute}
@@ -1832,6 +1853,8 @@ function PropertiesPanel({
   config,
   selectedPage,
   setSelectedPage,
+  hasSelectedBlock,
+  onClearSelectedBlock,
   selectedLinkIndex,
   setSelectedLinkIndex,
   setEditingPageRoute,
@@ -1855,6 +1878,8 @@ function PropertiesPanel({
   config: SiteConfig
   selectedPage: string
   setSelectedPage: (route: string) => void
+  hasSelectedBlock: boolean
+  onClearSelectedBlock?: () => void
   selectedLinkIndex: number
   setSelectedLinkIndex: (index: number) => void
   setEditingPageRoute: (route: string) => void
@@ -1932,8 +1957,45 @@ function PropertiesPanel({
         </nav>
       )}
 
+      {/* 1. Configurações da página atual */}
+      <div className="space-y-3">
+        <div className="flex items-center justify-between">
+          <p className="text-[10px] font-bold uppercase tracking-wider text-slate-400">
+            {selectedPage === "/" ? "Página Inicial" : "Configuração da página"}
+          </p>
+          {selectedPage !== "/" && (
+            <div className="flex items-center gap-1.5">
+              <button type="button" onClick={openSectionModal} className="inline-flex min-h-8 shrink-0 items-center gap-1.5 rounded-lg border border-slate-200 px-2.5 text-xs font-bold text-slate-700 hover:bg-slate-50">
+                <Edit3 className="size-3.5" />
+                Detalhes
+              </button>
+              <button
+                type="button"
+                onClick={() => onDeletePage(selectedPage)}
+                title="Excluir esta página"
+                aria-label="Excluir esta página"
+                className="inline-flex size-8 shrink-0 items-center justify-center rounded-lg border border-slate-200 text-slate-400 hover:border-red-200 hover:bg-red-50 hover:text-red-600"
+              >
+                <Trash2 className="size-3.5" />
+              </button>
+            </div>
+          )}
+        </div>
+
+        {selectedPage !== "/" && (
+          <div>
+            <h2 className="truncate text-base font-bold text-slate-900">{page?.title ?? section.title}</h2>
+            <p className="mt-0.5 truncate text-xs text-slate-500">{page?.route ?? section.href}</p>
+            {(page?.description ?? section.description) && (
+              <p className="mt-2 line-clamp-3 rounded-lg bg-slate-50 px-3 py-2 text-xs leading-5 text-slate-600">
+                {page?.description ?? section.description}
+              </p>
+            )}
+          </div>
+        )}
+
       {selectedPage === "/" && (
-        <details className="group mb-4 rounded-xl border border-slate-200">
+        <details className="group rounded-xl border border-slate-200">
           <summary className="flex cursor-pointer list-none items-center justify-between gap-2 px-3 py-3 [&::-webkit-details-marker]:hidden">
             <span>
               <span className="text-sm font-bold text-slate-800">Banner e aviso do Início</span>
@@ -2020,40 +2082,7 @@ function PropertiesPanel({
         </details>
       )}
 
-      {selectedPage === "/" && (
-        <SidebarOrderEditor config={config} onChange={setConfig} />
-      )}
-
-      <div className="flex items-start justify-between gap-3">
-        <div className="min-w-0">
-          <p className="text-[10px] font-bold uppercase tracking-wider text-slate-400">Editar bloco</p>
-          <h2 className="mt-1 truncate text-base font-bold text-slate-900">{page?.title ?? section.title}</h2>
-          <p className="mt-1 truncate text-xs text-slate-500">{page?.route ?? section.href}</p>
-        </div>
-        <div className="flex shrink-0 items-center gap-1.5">
-          <button type="button" onClick={openSectionModal} className="inline-flex min-h-9 shrink-0 items-center gap-2 rounded-lg border border-slate-200 px-3 text-xs font-bold text-slate-700 hover:bg-slate-50">
-            <Edit3 className="size-3.5" />
-            Detalhes
-          </button>
-          <button
-            type="button"
-            onClick={() => onDeletePage(selectedPage === "/" ? section.href : selectedPage)}
-            title={selectedPage === "/" ? "Excluir este bloco" : "Excluir esta página"}
-            aria-label={selectedPage === "/" ? "Excluir este bloco" : "Excluir esta página"}
-            className="inline-flex size-9 shrink-0 items-center justify-center rounded-lg border border-slate-200 text-slate-400 hover:border-red-200 hover:bg-red-50 hover:text-red-600"
-          >
-            <Trash2 className="size-3.5" />
-          </button>
-        </div>
-      </div>
-
-      {section.description && (
-        <p className="mt-3 line-clamp-3 rounded-lg bg-slate-50 px-3 py-2 text-xs leading-5 text-slate-600">
-          {section.description}
-        </p>
-      )}
-
-      <details open className="group mt-4 rounded-xl border border-slate-200">
+      <details className="group rounded-xl border border-slate-200">
         <summary className="flex cursor-pointer list-none items-center justify-between gap-2 px-3 py-3 [&::-webkit-details-marker]:hidden">
           <span>
             <span className="text-sm font-bold text-slate-800">Partições desta página</span>
@@ -2199,96 +2228,64 @@ function PropertiesPanel({
           </button>
         </div>
       </details>
+      </div>
 
-      {selectedPage === "/" && (
-        <details className="group mt-4 rounded-xl border border-slate-200">
-          <summary className="flex cursor-pointer list-none items-center justify-between gap-2 px-3 py-3 [&::-webkit-details-marker]:hidden">
-            <span>
-              <span className="text-sm font-bold text-slate-800">Banner e aviso do Início</span>
-              <span className="mt-0.5 block text-xs text-slate-500">Edite textos principais e aviso global.</span>
-            </span>
-            <ChevronDown className="size-4 shrink-0 text-slate-400 transition-transform duration-200 group-open:rotate-180" aria-hidden="true" />
-          </summary>
-          <div className="space-y-2.5 border-t border-slate-100 p-3">
-            <label className="block text-xs font-bold text-slate-600">
-              Subtítulo superior
-              <input
-                value={config.homeBanner?.eyebrow ?? ""}
-                placeholder="Secretaria Municipal de Assistência Social"
-                onChange={(e) =>
-                  setConfig({
-                    ...config,
-                    homeBanner: { ...config.homeBanner, eyebrow: e.target.value },
-                  })
-                }
-                className="mt-1 h-9 w-full rounded-lg border border-slate-200 px-3 text-xs font-normal"
-              />
-            </label>
-            <label className="block text-xs font-bold text-slate-600">
-              Título do banner
-              <input
-                value={config.homeBanner?.title ?? ""}
-                placeholder="Bem-vindo(a) ao Sistema Integrado SMAS-Rio"
-                onChange={(e) =>
-                  setConfig({
-                    ...config,
-                    homeBanner: { ...config.homeBanner, title: e.target.value },
-                  })
-                }
-                className="mt-1 h-9 w-full rounded-lg border border-slate-200 px-3 text-xs font-normal"
-              />
-            </label>
-            <label className="block text-xs font-bold text-slate-600">
-              Descrição do banner
-              <textarea
-                value={config.homeBanner?.description ?? ""}
-                placeholder="Acesso centralizado a painéis de monitoramento, formulários, bases de dados e documentação técnica."
-                onChange={(e) =>
-                  setConfig({
-                    ...config,
-                    homeBanner: { ...config.homeBanner, description: e.target.value },
-                  })
-                }
-                className="mt-1 min-h-16 w-full resize-y rounded-lg border border-slate-200 px-3 py-2 text-xs font-normal"
-              />
-            </label>
-            <label className="block text-xs font-bold text-slate-600">
-              Aviso global no topo (opcional)
-              <textarea
-                value={config.homeBanner?.notice ?? ""}
-                placeholder="Ex: Manutenção programada no SIURB sexta-feira às 18h."
-                onChange={(e) =>
-                  setConfig({
-                    ...config,
-                    homeBanner: { ...config.homeBanner, notice: e.target.value },
-                  })
-                }
-                className="mt-1 min-h-14 w-full resize-y rounded-lg border border-slate-200 px-3 py-2 text-xs font-normal"
-              />
-            </label>
-            {config.homeBanner?.notice?.trim() && (
-              <label className="block text-xs font-bold text-slate-600">
-                Estilo do aviso
-                <select
-                  value={config.homeBanner?.noticeTone ?? "info"}
-                  onChange={(e) =>
-                    setConfig({
-                      ...config,
-                      homeBanner: { ...config.homeBanner, noticeTone: e.target.value as "info" | "warning" },
-                    })
-                  }
-                  className="mt-1 h-9 w-full rounded-lg border border-slate-200 px-3 text-xs font-normal"
+      {/* 2. Bloco selecionado e seus itens */}
+      <div className="mt-5 border-t border-slate-200 pt-4">
+        {!hasSelectedBlock ? (
+          <div className="rounded-xl border border-dashed border-slate-300 bg-slate-50/70 p-4 text-center dark:border-slate-700 dark:bg-slate-900/50">
+            <p className="text-[10px] font-bold uppercase tracking-wider text-slate-400">Bloco selecionado</p>
+            <p className="mt-1.5 text-sm font-bold text-slate-700 dark:text-slate-200">Nenhum bloco selecionado</p>
+            <p className="mt-1 text-xs leading-relaxed text-slate-500 dark:text-slate-400">
+              Clique em qualquer bloco na visualização ao lado para editar seus detalhes, botões e links.
+            </p>
+          </div>
+        ) : (
+        <>
+        {selectedPage === "/" && (
+          <div className="mb-3">
+            <div className="flex items-start justify-between gap-3">
+              <div className="min-w-0">
+                <p className="text-[10px] font-bold uppercase tracking-wider text-slate-400">Bloco selecionado</p>
+                <h2 className="mt-1 truncate text-base font-bold text-slate-900">{section.title}</h2>
+                <p className="mt-0.5 truncate text-xs text-slate-500">{section.href}</p>
+              </div>
+              <div className="flex shrink-0 items-center gap-1.5">
+                <button type="button" onClick={openSectionModal} className="inline-flex min-h-9 shrink-0 items-center gap-2 rounded-lg border border-slate-200 px-3 text-xs font-bold text-slate-700 hover:bg-slate-50">
+                  <Edit3 className="size-3.5" />
+                  Detalhes
+                </button>
+                <button
+                  type="button"
+                  onClick={() => onDeletePage(section.href)}
+                  title="Excluir este bloco"
+                  aria-label="Excluir este bloco"
+                  className="inline-flex size-9 shrink-0 items-center justify-center rounded-lg border border-slate-200 text-slate-400 hover:border-red-200 hover:bg-red-50 hover:text-red-600"
                 >
-                  <option value="info">Informativo (Azul)</option>
-                  <option value="warning">Alerta (Amarelo)</option>
-                </select>
-              </label>
+                  <Trash2 className="size-3.5" />
+                </button>
+                {onClearSelectedBlock && (
+                  <button
+                    type="button"
+                    onClick={onClearSelectedBlock}
+                    title="Desselecionar bloco"
+                    aria-label="Desselecionar bloco"
+                    className="inline-flex size-9 shrink-0 items-center justify-center rounded-lg border border-slate-200 text-slate-400 hover:bg-slate-100 hover:text-slate-700"
+                  >
+                    <X className="size-3.5" />
+                  </button>
+                )}
+              </div>
+            </div>
+            {section.description && (
+              <p className="mt-2.5 line-clamp-3 rounded-lg bg-slate-50 px-3 py-2 text-xs leading-5 text-slate-600">
+                {section.description}
+              </p>
             )}
           </div>
-        </details>
-      )}
+        )}
 
-      <details open className="group mt-4 rounded-xl border border-slate-200">
+      <details open className="group rounded-xl border border-slate-200">
         <summary className="flex cursor-pointer list-none items-center justify-between gap-2 px-3 py-3 [&::-webkit-details-marker]:hidden">
           <span>
             <span className="text-sm font-bold text-slate-800">Botões e links</span>
@@ -2383,6 +2380,9 @@ function PropertiesPanel({
           })}
         </div>
       </details>
+        </>
+        )}
+      </div>
     </div>
   )
 }
@@ -2889,6 +2889,47 @@ function EditorModal({
 
 function RouteMap({ config, setConfig, onSelectPage, onEditInPlace, onDeletePage }: { config: SiteConfig; setConfig: (value: SiteConfig) => void; onSelectPage: (route: string) => void; onEditInPlace?: (target: { route: string; parentPageRoute?: string; pageItemIndex?: number }) => void; onDeletePage: (route: string, label?: string) => void }) {
   const [viewMode, setViewMode] = useState<"list" | "map">("list")
+  const [listQuery, setListQuery] = useState("")
+  const [listFilter, setListFilter] = useState<"all" | "highlighted" | "comingSoon" | "external">("all")
+
+  const normalizedQuery = listQuery.trim().toLowerCase()
+  const matchesFilter = (item: { title: string; href: string; external?: boolean; comingSoon?: boolean; highlighted?: boolean; targetType?: string }) => {
+    const isComingSoon = Boolean(item.comingSoon) || (!item.href?.trim() && item.targetType !== "page")
+    if (listFilter === "highlighted" && !item.highlighted) return false
+    if (listFilter === "comingSoon" && !isComingSoon) return false
+    if (listFilter === "external" && !item.external) return false
+    if (!normalizedQuery) return true
+    return (
+      item.title.toLowerCase().includes(normalizedQuery) ||
+      item.href.toLowerCase().includes(normalizedQuery)
+    )
+  }
+
+  const filteredSections = useMemo(() => {
+    return config.sections
+      .map((section) => {
+        const sectionSelfMatches =
+          listFilter === "all" &&
+          (!normalizedQuery ||
+            section.title.toLowerCase().includes(normalizedQuery) ||
+            section.href.toLowerCase().includes(normalizedQuery))
+
+        const matchingItems = section.items.filter((item) => {
+          if (matchesFilter(item)) return true
+          const pageCfg = !item.external
+            ? config.pages?.find((p) => p.route === item.href || p.route === item.pageSlug)
+            : undefined
+          return Boolean(pageCfg?.items.some((sub) => matchesFilter(sub)))
+        })
+
+        if (!sectionSelfMatches && matchingItems.length === 0) return null
+        return {
+          section,
+          items: sectionSelfMatches && !normalizedQuery && listFilter === "all" ? section.items : matchingItems.length > 0 ? matchingItems : section.items,
+        }
+      })
+      .filter((entry): entry is NonNullable<typeof entry> => entry !== null)
+  }, [config.sections, config.pages, normalizedQuery, listFilter])
 
   return (
     <section className="h-[calc(100vh-4rem)] overflow-auto bg-[#f4f7fb] p-4 lg:p-8">
@@ -2922,7 +2963,52 @@ function RouteMap({ config, setConfig, onSelectPage, onEditInPlace, onDeletePage
           <RouteFlowMap config={config} setConfig={setConfig} onSelectPage={onSelectPage} onEditInPlace={onEditInPlace} onDeletePage={onDeletePage} />
         ) : (
         <div className="mt-6 space-y-3">
-          <button type="button" onClick={() => onSelectPage("/")} className="flex w-full items-center justify-between gap-3 rounded-xl border border-slate-200 bg-white px-4 py-3 text-left shadow-sm hover:border-[#006B99]">
+          <div className="flex flex-wrap items-center justify-between gap-3 rounded-xl border border-slate-200 bg-white p-3 shadow-sm dark:border-slate-800 dark:bg-slate-900">
+            <div className="relative min-w-[220px] flex-1">
+              <Search className="pointer-events-none absolute left-3 top-1/2 size-4 -translate-y-1/2 text-slate-400" />
+              <input
+                type="text"
+                value={listQuery}
+                onChange={(e) => setListQuery(e.target.value)}
+                placeholder="Buscar por página, rota, link ou URL..."
+                className="h-9 w-full rounded-lg border border-slate-200 bg-slate-50 pl-9 pr-8 text-xs text-slate-900 placeholder:text-slate-400 focus:border-[#006B99] focus:bg-white focus:outline-none dark:border-slate-700 dark:bg-slate-950 dark:text-slate-100"
+              />
+              {listQuery && (
+                <button
+                  type="button"
+                  onClick={() => setListQuery("")}
+                  aria-label="Limpar busca"
+                  className="absolute right-2 top-1/2 -translate-y-1/2 rounded p-0.5 text-slate-400 hover:text-slate-700"
+                >
+                  <X className="size-3.5" />
+                </button>
+              )}
+            </div>
+            <div className="inline-flex flex-wrap rounded-lg border border-slate-200 bg-slate-50 p-0.5 dark:border-slate-700 dark:bg-slate-950">
+              {([
+                ["all", "Todos"],
+                ["highlighted", "Destaques"],
+                ["comingSoon", "Em breve"],
+                ["external", "Links externos"],
+              ] as const).map(([value, label]) => (
+                <button
+                  key={value}
+                  type="button"
+                  onClick={() => setListFilter(value)}
+                  className={`rounded-md px-2.5 py-1 text-xs font-bold transition-colors ${
+                    listFilter === value
+                      ? "bg-[#13335F] text-white dark:bg-sky-600"
+                      : "text-slate-600 hover:text-slate-900 dark:text-slate-300"
+                  }`}
+                >
+                  {label}
+                </button>
+              ))}
+            </div>
+          </div>
+
+          {!normalizedQuery && listFilter === "all" && (
+            <button type="button" onClick={() => onSelectPage("/")} className="flex w-full items-center justify-between gap-3 rounded-xl border border-slate-200 bg-white px-4 py-3 text-left shadow-sm hover:border-[#006B99]">
             <span className="flex min-w-0 items-center gap-3">
               <span className="flex size-10 shrink-0 items-center justify-center rounded-lg bg-[#13335F] text-white"><Monitor className="size-5" /></span>
               <span className="min-w-0">
@@ -2940,8 +3026,14 @@ function RouteMap({ config, setConfig, onSelectPage, onEditInPlace, onDeletePage
                 ))}
             </span>
           </button>
+          )}
 
-          {config.sections.map((section) => {
+          {filteredSections.length === 0 ? (
+            <div className="rounded-xl border border-slate-200 bg-white p-8 text-center text-sm text-slate-500 dark:border-slate-800 dark:bg-slate-900 dark:text-slate-400">
+              Nenhuma página ou link encontrado com esse filtro.
+            </div>
+          ) : (
+          filteredSections.map(({ section, items: visibleItems }) => {
             const Icon = getIcon(section.icon)
             const sectionFilterPartitions = (section.partitions ?? []).filter((pt) => pt.filterOptions && pt.filterOptions.length > 0)
             return (
@@ -2977,7 +3069,7 @@ function RouteMap({ config, setConfig, onSelectPage, onEditInPlace, onDeletePage
                   </button>
                 </div>
                 <div className="border-t border-slate-100 pl-11">
-                  {section.items.map((item) => {
+                  {visibleItems.map((item) => {
                     const pageCfg = !item.external ? config.pages?.find((p) => p.route === item.href || p.route === item.pageSlug) : undefined
                     const pageFilterPartitions = (pageCfg?.partitions ?? []).filter((pt) => pt.filterOptions && pt.filterOptions.length > 0)
                     const isComingSoon = Boolean(item.comingSoon) || (!item.href?.trim() && item.targetType !== "page")
@@ -3055,7 +3147,8 @@ function RouteMap({ config, setConfig, onSelectPage, onEditInPlace, onDeletePage
                 </div>
               </div>
             )
-          })}
+          })
+          )}
 
           <div className="grid gap-3 pt-3 sm:grid-cols-2">
             <button type="button" onClick={() => onSelectPage("/login")} className="flex min-h-12 items-center justify-between rounded-xl border border-slate-200 bg-white px-4 text-left hover:border-slate-300">
