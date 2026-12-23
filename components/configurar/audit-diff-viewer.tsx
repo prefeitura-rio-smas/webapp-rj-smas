@@ -287,6 +287,20 @@ export function computeSiteConfigDiff(beforeRaw: string | null, afterRaw: string
     }
   }
 
+  // Sidebar order & visibility
+  const bSidebar = JSON.stringify(before.sidebar ?? {})
+  const aSidebar = JSON.stringify(after.sidebar ?? {})
+  if (bSidebar !== aSidebar) {
+    changes.push({
+      id: "sidebar:config",
+      kind: !before.sidebar ? "added" : !after.sidebar ? "removed" : "modified",
+      scope: "Menu lateral (Sidebar)",
+      field: "Ordem e visibilidade",
+      before: before.sidebar ? `${before.sidebar.sectionOrder?.length ?? 0} seções ordenadas, ${before.sidebar.hiddenSectionIds?.length ?? 0} ocultas` : undefined,
+      after: after.sidebar ? `${after.sidebar.sectionOrder?.length ?? 0} seções ordenadas, ${after.sidebar.hiddenSectionIds?.length ?? 0} ocultas` : undefined,
+    })
+  }
+
   // Sections
   const beforeSecs = new Map((before.sections ?? []).map((s) => [s.id, s]))
   const afterSecs = new Map((after.sections ?? []).map((s) => [s.id, s]))

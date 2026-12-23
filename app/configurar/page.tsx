@@ -44,6 +44,7 @@ import { RouteFlowMap } from "@/components/configurar/route-flow-map"
 import { TrainingManualModal } from "@/components/configurar/training-manual"
 import { AuditDiffList, type AuditRow } from "@/components/configurar/audit-diff-viewer"
 import { AnalyticsPanel } from "@/components/configurar/analytics-panel"
+import { SidebarOrderEditor } from "@/components/configurar/sidebar-order-editor"
 import { validateSiteConfig } from "@/components/configurar/config-validator"
 import { SegmentedControl } from "@/components/ui-kit/segmented-control"
 
@@ -1921,6 +1922,10 @@ function PropertiesPanel({
             )}
           </div>
         </details>
+      )}
+
+      {selectedPage === "/" && (
+        <SidebarOrderEditor config={config} onChange={setConfig} />
       )}
 
       <div className="flex items-start justify-between gap-3">

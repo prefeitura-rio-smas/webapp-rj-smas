@@ -10,6 +10,7 @@ import { LIQUID_EASE, LIQUID_SPRING } from "@/components/motion/primitives"
 import { cn } from "@/lib/utils"
 import { useSiteConfig } from "@/components/site-config-provider"
 import { getIcon } from "@/lib/icon-map"
+import { getOrderedSidebarSections } from "@/lib/sidebar-order"
 
 interface SidebarNavProps {
   collapsed?: boolean
@@ -19,7 +20,9 @@ interface SidebarNavProps {
 export function SidebarNav({ collapsed = false, onNavigate }: SidebarNavProps) {
   const pathname = usePathname()
   const { config } = useSiteConfig()
-  const sections = config.sections.length > 0 ? config.sections : NAV_SECTIONS
+  const rawSections: Array<(typeof config.sections)[number] | (typeof NAV_SECTIONS)[number]> =
+    config.sections.length > 0 ? config.sections : NAV_SECTIONS
+  const sections = getOrderedSidebarSections(rawSections, config.sidebar)
 
   const [openSections, setOpenSections] = useState<Record<string, boolean>>(() => {
     const initial: Record<string, boolean> = {}

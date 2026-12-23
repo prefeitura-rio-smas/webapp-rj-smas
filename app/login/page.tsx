@@ -1,7 +1,9 @@
 "use client"
 
 import { useEffect, useRef, useState } from "react"
+import Link from "next/link"
 import { motion } from "framer-motion"
+import { ArrowLeft, Lock, ShieldAlert } from "lucide-react"
 import { LIQUID_SPRING } from "@/components/motion/primitives"
 
 declare global {
@@ -94,10 +96,29 @@ export default function LoginPage() {
       >
         <img src="/logo-prefeitura.png" alt="Prefeitura do Rio de Janeiro" className="h-10 dark:hidden" />
         <img src="/logo-prefeitura-escuro.png" alt="Prefeitura do Rio de Janeiro" className="hidden h-10 dark:block" />
-        <h1 className="mt-8 text-2xl font-bold text-foreground">Acesso a Configurações</h1>
+
+        <div className="mt-6 inline-flex items-center gap-2 rounded-full border border-amber-500/35 bg-amber-500/10 px-3 py-1 text-xs font-semibold text-amber-700 dark:text-amber-300 hc:border-border hc:bg-transparent hc:text-foreground">
+          <Lock className="size-3.5 shrink-0" aria-hidden="true" />
+          <span>Acesso restrito · Equipe de Dados</span>
+        </div>
+
+        <h1 className="mt-4 text-2xl font-bold text-foreground">Acesso às Configurações</h1>
         <p className="mt-2 text-sm text-muted-foreground">
-          Entre com sua conta Google autorizada da Prefeitura do Rio.
+          Área administrativa de acesso restrito à equipe de dados da SMAS-Rio. Entre com sua conta Google institucional autorizada.
         </p>
+
+        <div
+          role="note"
+          className="mt-5 flex items-start gap-3 rounded-xl border border-amber-500/35 bg-amber-500/10 px-4 py-3 text-xs leading-relaxed text-amber-900 dark:text-amber-200 hc:border-2 hc:border-border hc:bg-card hc:text-foreground"
+        >
+          <ShieldAlert className="mt-0.5 size-4 shrink-0 text-amber-600 dark:text-amber-400" aria-hidden="true" />
+          <div>
+            <p className="font-semibold">Uso exclusivo da equipe de dados</p>
+            <p className="mt-0.5 opacity-90">
+              Não é necessário fazer login para acessar ou consultar os painéis públicos do sistema.
+            </p>
+          </div>
+        </div>
         {error && (
           <div role="alert" className="mt-5 rounded-lg border border-destructive/40 bg-destructive/10 px-4 py-3 text-sm text-destructive">
             {error}
@@ -116,7 +137,7 @@ export default function LoginPage() {
                     </a>
                   </li>
                   <li>Adicionar <strong>http://localhost:3000</strong> em Origens JavaScript autorizadas.</li>
-                  <li>Preencher as duas variaveis no <code>.env.local</code> com o mesmo Client ID.</li>
+                  <li>Preencher as duas variáveis no <code>.env.local</code> com o mesmo Client ID.</li>
                 </ol>
                 <pre className="mt-3 overflow-x-auto rounded-lg bg-background p-3 text-xs text-foreground">
                   {`GOOGLE_CLIENT_ID=SEU_CLIENT_ID.apps.googleusercontent.com
@@ -132,8 +153,17 @@ NEXT_PUBLIC_GOOGLE_CLIENT_ID=SEU_CLIENT_ID.apps.googleusercontent.com`}
         )}
         <div ref={buttonRef} className="mt-4 flex min-h-11 items-center justify-center" />
         <p className="mt-6 text-xs text-muted-foreground">
-          Somente a conta gdados.smas@prefeitura.rio pode acessar as configurações.
+          Somente a conta autorizada da equipe de dados (<strong>gdados.smas@prefeitura.rio</strong>) pode acessar as configurações.
         </p>
+        <div className="mt-5 border-t border-border pt-4">
+          <Link
+            href="/"
+            className="inline-flex items-center gap-1.5 text-xs font-semibold text-muted-foreground transition-colors hover:text-foreground"
+          >
+            <ArrowLeft className="size-3.5" aria-hidden="true" />
+            Voltar para os painéis públicos
+          </Link>
+        </div>
       </motion.section>
     </main>
   )

@@ -83,6 +83,13 @@ export type HomeBannerConfig = {
   noticeTone?: "info" | "warning"
 }
 
+export type SidebarConfig = {
+  sectionOrder?: string[]
+  hiddenSectionIds?: string[]
+  itemOrderBySection?: Record<string, string[]>
+  hiddenItemIds?: string[]
+}
+
 export type SiteConfig = {
   layout: "cards" | "compact" | "wide"
   gridColumns: 1 | 2 | 3 | 4
@@ -91,6 +98,7 @@ export type SiteConfig = {
   surfaceColor: string
   cornerRadius: "small" | "medium" | "large"
   homeBanner?: HomeBannerConfig
+  sidebar?: SidebarConfig
   sections: ConfigSection[]
   partitions: Partition[]
   pages: ConfigPage[]
